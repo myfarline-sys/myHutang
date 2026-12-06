@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>myHutang V1.8 &mdash; Pengurusan &amp; Strategi Hutang</title>
+  <title>myHutang V1.9 &mdash; Pengurusan &amp; Strategi Hutang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -20,7 +20,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
-    const APP_VERSION = "V1.8";
+    const APP_VERSION = "V1.9";
   </script>
 
   <!-- Top Header -->
@@ -30,7 +30,7 @@
         <div class="flex items-center gap-2">
           <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
           <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-            V1.8
+            V1.9
           </span>
         </div>
         <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
@@ -293,7 +293,7 @@
     </div>
   </div>
 
-  <!-- Modal: Jadual Bulanan (Dengan Perincian Lengkap Hutang) -->
+  <!-- Modal: Jadual Bulanan (Kekal Terbuka Selepas Bayar + Maklum Balas Terus pada Kad) -->
   <div id="jadualModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
       <div class="px-5 py-4 border-b border-slate-100 space-y-3">
@@ -309,6 +309,9 @@
             <button onclick="closeJadualModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
           </div>
         </div>
+
+        <!-- Banner status dalam modal Jadual supaya pengesahan bayaran terus nampak tanpa tutup popup -->
+        <div id="jadualModalAlert" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto">
           <button onclick="setJadualFilter('BELUM')" id="jfilter-BELUM" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
@@ -400,6 +403,7 @@
       showBreakdown: localStorage.getItem(STORAGE_KEY_SHOW_BREAKDOWN) !== "false",
       jadualFilterMode: "BELUM",
       jadualFilterId: "",
+      payingScheduleRows: [],
       activePayItem: null
     };
 
@@ -578,6 +582,24 @@
       document.getElementById("alertBox").classList.add("hidden");
     }
 
+    function showJadualAlert(msg, type = "success") {
+      const box = document.getElementById("jadualModalAlert");
+      if (!box) return;
+      const styles = {
+        success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+        error: "bg-rose-50 text-rose-800 border-rose-200",
+        info: "bg-sky-50 text-sky-800 border-sky-200"
+      };
+      box.className = `rounded-xl px-3 py-2 text-xs font-semibold border ${styles[type] || styles.info}`;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function hideJadualAlert() {
+      const box = document.getElementById("jadualModalAlert");
+      if (box) box.classList.add("hidden");
+    }
+
     async function loadData(showToast = false) {
       const btn = document.getElementById("btnRefresh");
       btn.textContent = "&#8987;...";
@@ -595,6 +617,12 @@
         renderCategoryBreakdown();
         renderDebts();
         renderStrategyView();
+
+        // Jika modal Jadual sedang terbuka, kemas kini senarai di dalamnya juga
+        const jModal = document.getElementById("jadualModal");
+        if (jModal && !jModal.classList.contains("hidden")) {
+          renderJadualList();
+        }
 
         const now = new Date();
         document.getElementById("lastSyncText").textContent =
@@ -1262,6 +1290,7 @@
 
     function openJadualModal(filterId = "") {
       state.jadualFilterId = filterId;
+      hideJadualAlert();
       setJadualFilter("BELUM");
       document.getElementById("jadualModal").classList.remove("hidden");
       document.getElementById("jadualModal").classList.add("flex");
@@ -1312,11 +1341,11 @@
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      // Peta butiran hutang induk daripada senaraiHutang untuk paparan perincian lengkap
       const debtMap = new Map(state.debts.map(d => [d.id, d]));
 
       body.innerHTML = rows.map(r => {
         const paid = r.status === "Sudah Bayar";
+        const isSaving = state.payingScheduleRows.includes(r.rowNumber);
         const dueDt = parseCleanDate(r.dueDate);
         const isOverdue = !paid && dueDt && dueDt.getTime() < today.getTime();
         const parentDebt = debtMap.get(r.idHutang) || {};
@@ -1325,6 +1354,15 @@
         const bakiKeseluruhan = parentDebt.bakiKeseluruhan != null ? fmtRM(parentDebt.bakiKeseluruhan) : "-";
         const bakiBulan = parentDebt.bakiBulan != null ? `${parentDebt.bakiBulan} bln` : "-";
         const tarikhTamat = parentDebt.tarikhTamat ? formatTarikhCantik(parentDebt.tarikhTamat) : "-";
+
+        let actionHtml = "";
+        if (paid) {
+          actionHtml = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Selesai</span>`;
+        } else if (isSaving) {
+          actionHtml = `<button disabled class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-amber-500 text-white cursor-wait">Menyimpan...</button>`;
+        } else {
+          actionHtml = `<button type="button" onclick="markSchedulePaid(${r.rowNumber}, '${String(r.bulanBil || '').replace(/'/g, '')}')" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition">Bayar</button>`;
+        }
 
         return `
           <div class="p-3.5 rounded-2xl border ${paid ? 'bg-emerald-50/60 border-emerald-200' : isOverdue ? 'bg-rose-50 border-rose-300' : 'bg-white border-slate-200'} space-y-2.5">
@@ -1341,14 +1379,10 @@
               </div>
               <div class="text-right shrink-0 space-y-1.5">
                 <p class="text-sm font-extrabold text-slate-900">${fmtRM(r.jumlahBayaran)}</p>
-                ${paid
-                  ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Selesai</span>`
-                  : `<button onclick="markSchedulePaid(${r.rowNumber})" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800">Bayar</button>`
-                }
+                ${actionHtml}
               </div>
             </div>
 
-            <!-- Perincian Ringkas Hutang Induk -->
             <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80 grid grid-cols-3 gap-2 text-[11px]">
               <div>
                 <span class="text-slate-400 block">Baki Keseluruhan</span>
@@ -1371,9 +1405,15 @@
     function closeJadualModal() {
       document.getElementById("jadualModal").classList.add("hidden");
       document.getElementById("jadualModal").classList.remove("flex");
+      hideJadualAlert();
     }
 
-    async function markSchedulePaid(rowNumber) {
+    async function markSchedulePaid(rowNumber, bulanLabel = "") {
+      if (state.payingScheduleRows.includes(rowNumber)) return;
+      state.payingScheduleRows = [...state.payingScheduleRows, rowNumber];
+      renderJadualList();
+      showJadualAlert(`Merekod bayaran bil ${bulanLabel || ''} ke Google Sheet...`, "info");
+
       try {
         const res = await fetch(API_URL, {
           method: "POST",
@@ -1381,11 +1421,15 @@
         });
         const data = await res.json();
         if (data.status !== "success") throw new Error(data.message);
-        closeJadualModal();
-        showAlert(data.message, "success");
-        await loadData();
+
+        state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
+        // Kekal dalam modal Jadual dan muat semula data terkini supaya pengguna nampak bil terus dikemaskini
+        await loadData(false);
+        showJadualAlert(`Berjaya! Bil ${bulanLabel || ''} telah ditanda Sudah Bayar.`, "success");
       } catch (err) {
-        showAlert("Ralat kemas kini jadual: " + err.message, "error");
+        state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
+        renderJadualList();
+        showJadualAlert("Gagal kemas kini jadual: " + err.message, "error");
       }
     }
 
