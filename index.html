@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>myHutang V1.9 &mdash; Pengurusan &amp; Strategi Hutang</title>
+  <title>myHutang V1.10 &mdash; Pengurusan &amp; Strategi Hutang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -20,7 +20,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
-    const APP_VERSION = "V1.9";
+    const APP_VERSION = "V1.10";
   </script>
 
   <!-- Top Header -->
@@ -30,7 +30,7 @@
         <div class="flex items-center gap-2">
           <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
           <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-            V1.9
+            V1.10
           </span>
         </div>
         <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
@@ -57,7 +57,7 @@
       <!-- KPI Summary Cards -->
       <section class="grid grid-cols-2 gap-3">
         <div class="bg-white rounded-2xl p-4 card-shadow border border-rose-200 bg-rose-50/50">
-          <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Perlu Bayar (Semasa)</p>
+          <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Perlu Bayar (Hingga 10hb)</p>
           <p id="kpiBelumBayar" class="text-xl font-extrabold text-rose-700 mt-1">RM 0.00</p>
           <p id="kpiTertunggakCount" class="text-xs text-rose-600/80 mt-0.5 font-medium">0 belum selesai</p>
         </div>
@@ -109,6 +109,10 @@
             Sudah Bayar
           </button>
         </div>
+
+        <p id="filterHintText" class="text-[11px] text-slate-500 px-1">
+          Memaparkan komitmen bulan semasa &amp; sehingga 10hb bulan berikutnya (persediaan gaji 1hb).
+        </p>
 
         <div class="grid grid-cols-2 gap-2">
           <select id="sortSelect" onchange="renderDebts()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
@@ -293,7 +297,7 @@
     </div>
   </div>
 
-  <!-- Modal: Jadual Bulanan (Kekal Terbuka Selepas Bayar + Maklum Balas Terus pada Kad) -->
+  <!-- Modal: Jadual Bulanan -->
   <div id="jadualModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
       <div class="px-5 py-4 border-b border-slate-100 space-y-3">
@@ -310,7 +314,6 @@
           </div>
         </div>
 
-        <!-- Banner status dalam modal Jadual supaya pengesahan bayaran terus nampak tanpa tutup popup -->
         <div id="jadualModalAlert" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto">
@@ -391,6 +394,7 @@
     const STORAGE_KEY_CUSTOM_ORDER = "myHutang_custom_order_v1";
     const STORAGE_KEY_EXCLUDED_IDS = "myHutang_excluded_ids_v1";
     const STORAGE_KEY_SHOW_BREAKDOWN = "myHutang_show_breakdown_v1";
+    const STORAGE_KEY_PAID_HISTORY = "myHutang_paid_history_v1";
 
     let state = {
       debts: [],
@@ -400,6 +404,7 @@
       strategyMode: "snowball",
       customOrderIds: JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ORDER) || "[]"),
       excludedIds: JSON.parse(localStorage.getItem(STORAGE_KEY_EXCLUDED_IDS) || "[]"),
+      paidHistory: JSON.parse(localStorage.getItem(STORAGE_KEY_PAID_HISTORY) || "{}"),
       showBreakdown: localStorage.getItem(STORAGE_KEY_SHOW_BREAKDOWN) !== "false",
       jadualFilterMode: "BELUM",
       jadualFilterId: "",
@@ -417,6 +422,15 @@
     function saveCustomPrefs() {
       localStorage.setItem(STORAGE_KEY_CUSTOM_ORDER, JSON.stringify(state.customOrderIds));
       localStorage.setItem(STORAGE_KEY_EXCLUDED_IDS, JSON.stringify(state.excludedIds));
+    }
+
+    function savePaidHistory() {
+      localStorage.setItem(STORAGE_KEY_PAID_HISTORY, JSON.stringify(state.paidHistory));
+    }
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     }
 
     function parseCleanDate(raw) {
@@ -466,25 +480,84 @@
       return s === "next month" || s === "bulan depan";
     }
 
-    function getCycleClassification(dueRaw, isPaid, isNextMonth) {
-      if (isPaid) return "SELESAI";
-      if (isNextMonth) return "BULAN_DEPAN";
-      const dueDate = parseCleanDate(dueRaw);
-      if (!dueDate) return "BULAN_INI";
+    /**
+     * Tentukan sama ada hutang sudah dibayar dalam bulan semasa:
+     * 1) Status di Sheet ialah "Sudah Bayar", ATAU
+     * 2) Tarikh_Akhir_Bulanan telah dianjak melepasi bulan semasa (sebab dalam Google Sheet, apabila user klik Tanda Bayar,
+     *    tarikh due date dianjak +1 bulan dan status direset/menunggu kitaran seterusnya), ATAU
+     * 3) Direkodkan dalam paidHistory bulan ini.
+     */
+    function isPaidInCurrentMonth(d) {
+      const statusNorm = String(d.statusBulanIni || "").trim().toLowerCase();
+      if (statusNorm === "sudah bayar") return true;
 
+      const curKey = getCurrentMonthKey();
+      if (state.paidHistory[d.id] === curKey) return true;
+
+      // Jika Tarikh_Mula sudah sebelum/dalam bulan semasa, Bulan_Sudah_Bayar > 0,
+      // dan Tarikh_Akhir_Bulanan kini berada selepas bulan semasa, maka bulan ini telah pun dibayar/advance.
+      const today = new Date();
+      const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      const startDt = parseCleanDate(d.tarikhMula);
+      const dueDt = parseCleanDate(d.tarikhAkhirBulanan);
+
+      if (
+        (Number(d.bulanSudahBayar) || 0) > 0 &&
+        startDt && startDt.getTime() <= endOfCurrentMonth.getTime() &&
+        dueDt && dueDt.getTime() > endOfCurrentMonth.getTime()
+      ) {
+        return true;
+      }
+
+      // Untuk hutang berjadual (Jadual_Bulanan), semak jika ada bil bulan semasa yang bertanda Sudah Bayar
+      const hasPaidScheduleThisMonth = state.schedules.some(s => {
+        if (s.idHutang !== d.id) return false;
+        if (String(s.status || "").trim().toLowerCase() !== "sudah bayar") return false;
+        const sDue = parseCleanDate(s.dueDate);
+        return sDue && sDue.getTime() >= startOfCurrentMonth.getTime() && sDue.getTime() <= endOfCurrentMonth.getTime();
+      });
+      if (hasPaidScheduleThisMonth) return true;
+
+      return false;
+    }
+
+    /**
+     * Klasifikasi tarikh akhir bayaran berbanding bulan semasa:
+     * - TERTUNGGAK: sebelum hari ini (belum bayar)
+     * - BULAN_INI_DAN_10HB: dari hari ini hingga 10hb bulan berikutnya (persediaan gaji 1hb)
+     * - BULAN_DEPAN: selepas bulan semasa (bulan berikutnya dan ke atas)
+     * - DALAM_3_BULAN: dari awal bulan semasa hingga akhir 3 bulan ke hadapan
+     */
+    function getDateWindowFlags(dueRaw) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      if (dueDate.getTime() < today.getTime()) {
-        return "TERTUNGGAK";
-      }
-
+      const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
       const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      if (dueDate.getTime() <= endOfCurrentMonth.getTime()) {
-        return "BULAN_INI";
+      const tenthOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 10);
+      const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+      const endOfThreeMonths = new Date(today.getFullYear(), today.getMonth() + 3, 0);
+
+      const dueDate = parseCleanDate(dueRaw);
+      if (!dueDate) {
+        return {
+          isOverdue: false,
+          isUpTo10thNextMonth: true,
+          isNextMonth: false,
+          isWithin3Months: true
+        };
       }
 
-      return "BULAN_DEPAN";
+      const ts = dueDate.getTime();
+      return {
+        isOverdue: ts < today.getTime(),
+        isUpTo10thNextMonth: ts <= tenthOfNextMonth.getTime(),
+        isNextMonth: ts > endOfCurrentMonth.getTime() && ts <= endOfNextMonth.getTime(),
+        isBeyondCurrentMonth: ts > endOfCurrentMonth.getTime(),
+        isWithin3Months: ts <= endOfThreeMonths.getTime(),
+        isInCurrentMonth: ts >= startOfCurrentMonth.getTime() && ts <= endOfCurrentMonth.getTime()
+      };
     }
 
     function switchMainTab(tab) {
@@ -618,7 +691,6 @@
         renderDebts();
         renderStrategyView();
 
-        // Jika modal Jadual sedang terbuka, kemas kini senarai di dalamnya juga
         const jModal = document.getElementById("jadualModal");
         if (jModal && !jModal.classList.contains("hidden")) {
           renderJadualList();
@@ -665,8 +737,20 @@
     function updateKPIs() {
       const aktif = state.debts.filter(d => d.bakiBulan > 0 || d.bakiKeseluruhan > 0);
       const totalKomitmen = aktif.reduce((sum, d) => sum + d.ansuranBulanan, 0);
-      const belumBayarList = aktif.filter(d => d.statusBulanIni !== "Sudah Bayar" && !isNextMonthStatus(d.statusBulanIni));
-      const tertunggakList = belumBayarList.filter(d => getCycleClassification(d.tarikhAkhirBulanan, false, false) === "TERTUNGGAK");
+
+      // KPI "Perlu Bayar (Hingga 10hb)" selaras dengan tab "Belum Bayar"
+      const belumBayarList = aktif.filter(d => {
+        const paidNow = isPaidInCurrentMonth(d);
+        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+        return !paidNow && flags.isUpTo10thNextMonth;
+      });
+
+      const tertunggakList = aktif.filter(d => {
+        const paidNow = isPaidInCurrentMonth(d);
+        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+        return !paidNow && flags.isOverdue;
+      });
+
       const totalBelumBayar = belumBayarList.reduce((sum, d) => sum + d.ansuranBulanan, 0);
       const totalBakiSemua = aktif.reduce((sum, d) => sum + d.bakiKeseluruhan, 0);
 
@@ -685,9 +769,9 @@
       document.getElementById("kpiBelumBayar").textContent = fmtRM(totalBelumBayar);
 
       if (tertunggakList.length > 0) {
-        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} belum bayar (${tertunggakList.length} tertunggak!)`;
+        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil (${tertunggakList.length} tertunggak!)`;
       } else {
-        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} belum selesai`;
+        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil perlu sedia`;
       }
 
       document.getElementById("kpiBakiSemua").textContent = fmtRM(totalBakiSemua);
@@ -712,35 +796,34 @@
           ? "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 text-white whitespace-nowrap"
           : "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
       }
+
+      const hintEl = document.getElementById("filterHintText");
+      if (hintEl) {
+        const hints = {
+          "Belum Bayar": "Memaparkan komitmen bulan semasa & sehingga 10hb bulan berikutnya (persediaan gaji 1hb).",
+          "Tertunggak": "Memaparkan komitmen yang sudah melepasi tarikh akhir dan belum dijelaskan.",
+          "ALL": "Memaparkan semua hutang (sudah bayar & belum bayar) dalam tempoh 3 bulan.",
+          "Next Month": "Memaparkan komitmen yang dijadualkan untuk bulan hadapan.",
+          "Sudah Bayar": "Memaparkan hutang yang telah dijelaskan bagi kitaran bulan terkini."
+        };
+        hintEl.textContent = hints[status] || "";
+      }
+
       renderDebts();
     }
 
-    function renderDueDateBox(dueRaw, isPaid, isNextMonth) {
+    function renderDueDateBox(dueRaw, paidThisMonth, flags) {
       const tarikhLabel = formatTarikhCantik(dueRaw);
       const dueDate = parseCleanDate(dueRaw);
 
-      if (isPaid) {
+      if (paidThisMonth) {
         return `
-          <div class="rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+          <div class="rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
             <div>
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Status Kitaran Ini</p>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Selesai Bulan Terkini</p>
               <p class="text-sm font-extrabold text-emerald-800">&#10003; Sudah Bayar</p>
             </div>
-            <span class="text-xs font-semibold text-emerald-700">Seterusnya: ${tarikhLabel}</span>
-          </div>
-        `;
-      }
-
-      if (isNextMonth) {
-        return `
-          <div class="rounded-xl px-3 py-2 bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">Jadual Kitaran Hadapan</p>
-              <p class="text-base font-extrabold tracking-tight text-sky-950 mt-0.5">&#128197; ${tarikhLabel}</p>
-            </div>
-            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-600 text-white whitespace-nowrap">
-              Bulan Depan
-            </span>
+            <span class="text-xs font-semibold text-emerald-700">Bil Seterusnya: ${tarikhLabel}</span>
           </div>
         `;
       }
@@ -778,6 +861,16 @@
         badgeStyle = "bg-rose-600 text-white";
         labelHeader = "Bayaran Bulan Ini &bull; Peringatan";
         statusText = "ESOK (1 hari lagi)";
+      } else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) {
+        boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
+        badgeStyle = "bg-amber-600 text-white";
+        labelHeader = "Sedia Awal (1hb&ndash;10hb Bulan Depan)";
+        statusText = `${diffDays} hari lagi`;
+      } else if (flags.isBeyondCurrentMonth) {
+        boxStyle = "bg-sky-50 border-sky-200 text-sky-950";
+        badgeStyle = "bg-sky-600 text-white";
+        labelHeader = "Komitmen Bulan Depan &bull; Tarikh Akhir";
+        statusText = `${diffDays} hari lagi`;
       } else if (diffDays <= 5) {
         boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
         badgeStyle = "bg-amber-500 text-white";
@@ -804,18 +897,30 @@
       const sortBy = document.getElementById("sortSelect").value;
 
       let list = state.debts.filter(d => {
-        const isPaid = String(d.statusBulanIni || "").trim().toLowerCase() === "sudah bayar";
-        const isNextMonth = isNextMonthStatus(d.statusBulanIni);
-        const cycle = getCycleClassification(d.tarikhAkhirBulanan, isPaid, isNextMonth);
+        const paidNow = isPaidInCurrentMonth(d);
+        const statusNextMonth = isNextMonthStatus(d.statusBulanIni);
+        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
 
-        if (state.statusFilter === "Tertunggak") {
-          if (isNextMonth || cycle !== "TERTUNGGAK") return false;
-        } else if (state.statusFilter === "Next Month") {
-          if (!isNextMonth && cycle !== "BULAN_DEPAN") return false;
-        } else if (state.statusFilter === "Belum Bayar") {
-          if (isPaid || isNextMonth) return false;
-        } else if (state.statusFilter === "Sudah Bayar") {
-          if (!isPaid) return false;
+        // 1. Belum Bayar: Bulan terkini + sehingga 10hb bulan berikutnya (kecuali yang sudah dibayar bulan ini)
+        if (state.statusFilter === "Belum Bayar") {
+          if (paidNow) return false;
+          if (!flags.isUpTo10thNextMonth) return false;
+        }
+        // Tertunggak: Belum bayar & tarikh sudah lepas hari ini
+        else if (state.statusFilter === "Tertunggak") {
+          if (paidNow || !flags.isOverdue) return false;
+        }
+        // 2. Semua: Semua hutang (sudah bayar atau belum) terhad kepada 3 bulan
+        else if (state.statusFilter === "ALL") {
+          if (!paidNow && !flags.isWithin3Months) return false;
+        }
+        // 3. Bulan Depan: Hutang untuk bulan hadapan
+        else if (state.statusFilter === "Next Month") {
+          if (!statusNextMonth && !flags.isNextMonth) return false;
+        }
+        // 4. Sudah Bayar: Hutang yang sudah dibayar bulan terkini
+        else if (state.statusFilter === "Sudah Bayar") {
+          if (!paidNow) return false;
         }
 
         if (cat !== "ALL" && d.kategori !== cat) return false;
@@ -839,15 +944,15 @@
         const totalBln = d.jumlahBulan || 1;
         const paidBln = Math.min(totalBln, d.bulanSudahBayar || 0);
         const pct = Math.min(100, Math.round((paidBln / totalBln) * 100));
-        const isPaid = String(d.statusBulanIni || "").trim().toLowerCase() === "sudah bayar";
-        const isNextMonth = isNextMonthStatus(d.statusBulanIni);
-        const cycle = getCycleClassification(d.tarikhAkhirBulanan, isPaid, isNextMonth);
+        const paidNow = isPaidInCurrentMonth(d);
+        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
         const hasSchedule = state.schedules.some(s => s.idHutang === d.id);
 
         let cardBorder = "border-slate-200";
-        if (isPaid) cardBorder = "border-emerald-200";
-        else if (isNextMonth) cardBorder = "border-sky-200";
-        else if (cycle === "TERTUNGGAK") cardBorder = "border-rose-400 ring-1 ring-rose-200";
+        if (paidNow) cardBorder = "border-emerald-200";
+        else if (flags.isOverdue) cardBorder = "border-rose-400 ring-1 ring-rose-200";
+        else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) cardBorder = "border-amber-300";
+        else if (flags.isBeyondCurrentMonth) cardBorder = "border-sky-200";
 
         return `
           <div class="bg-white rounded-2xl p-4 card-shadow border ${cardBorder} space-y-3">
@@ -856,9 +961,11 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${d.id}</span>
                   <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${d.kategori || 'Umum'}</span>
-                  ${isNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
-                  ${!isPaid && !isNextMonth && cycle === "TERTUNGGAK" ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
-                  ${!isPaid && !isNextMonth && cycle === "BULAN_INI" ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
+                  ${paidNow ? `<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">&#10003; Selesai Bulan Ini</span>` : ''}
+                  ${!paidNow && flags.isOverdue ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
+                  ${!paidNow && !flags.isOverdue && flags.isInCurrentMonth ? `<span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
+                  ${!paidNow && flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">Awal Bulan Depan (1&ndash;10hb)</span>` : ''}
+                  ${!paidNow && flags.isBeyondCurrentMonth && !flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
                   ${hasSchedule ? `<span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">Berjadual</span>` : ''}
                 </div>
                 <h2 class="text-base font-extrabold text-slate-900 mt-1">${d.nama}</h2>
@@ -869,7 +976,7 @@
               </div>
             </div>
 
-            ${renderDueDateBox(d.tarikhAkhirBulanan, isPaid, isNextMonth)}
+            ${renderDueDateBox(d.tarikhAkhirBulanan, paidNow, flags)}
 
             <div class="space-y-1">
               <div class="flex justify-between text-[11px] text-slate-500">
@@ -887,8 +994,8 @@
                   Jadual (${state.schedules.filter(s => s.idHutang === d.id && s.status === 'Belum Bayar').length})
                 </button>
               ` : ''}
-              <button onclick="openPayModal('${d.id}')" class="text-xs font-bold px-4 py-2 rounded-xl ${isPaid ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'}">
-                ${isPaid ? '+ Bayar Advance' : '&#10003; Tanda Bayar / Advance'}
+              <button onclick="openPayModal('${d.id}')" class="text-xs font-bold px-4 py-2 rounded-xl ${paidNow ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'}">
+                ${paidNow ? '+ Bayar Advance' : '&#10003; Tanda Bayar / Advance'}
               </button>
             </div>
           </div>
@@ -1261,6 +1368,7 @@
 
     async function submitPayment() {
       if (!state.activePayItem) return;
+      const paidId = state.activePayItem.id;
       const n = Math.max(1, Number(document.getElementById("advanceMonthsInput").value) || 1);
       const btn = document.getElementById("btnConfirmPay");
       btn.disabled = true;
@@ -1271,12 +1379,16 @@
           method: "POST",
           body: JSON.stringify({
             action: "bayar_bulanan",
-            idHutang: state.activePayItem.id,
+            idHutang: paidId,
             bilBulan: n
           })
         });
         const data = await res.json();
         if (data.status !== "success") throw new Error(data.message);
+
+        state.paidHistory[paidId] = getCurrentMonthKey();
+        savePaidHistory();
+
         closePayModal();
         showAlert(data.message, "success");
         await loadData();
@@ -1423,7 +1535,6 @@
         if (data.status !== "success") throw new Error(data.message);
 
         state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
-        // Kekal dalam modal Jadual dan muat semula data terkini supaya pengguna nampak bil terus dikemaskini
         await loadData(false);
         showJadualAlert(`Berjaya! Bil ${bulanLabel || ''} telah ditanda Sudah Bayar.`, "success");
       } catch (err) {
@@ -1479,6 +1590,8 @@
         });
         const data = await res.json();
         if (data.status !== "success") throw new Error(data.message);
+        state.paidHistory = {};
+        savePaidHistory();
         showAlert(data.message, "success");
         await loadData();
       } catch (err) {
