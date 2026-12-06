@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>myHutang V1.5 &mdash; Pengurusan &amp; Strategi Hutang</title>
+  <title>myHutang V1.6 &mdash; Pengurusan &amp; Strategi Hutang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -20,7 +20,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
-    const APP_VERSION = "V1.5";
+    const APP_VERSION = "V1.6";
   </script>
 
   <!-- Top Header -->
@@ -30,7 +30,7 @@
         <div class="flex items-center gap-2">
           <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
           <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-            V1.5
+            V1.6
           </span>
         </div>
         <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
@@ -79,6 +79,17 @@
         </div>
       </section>
 
+      <!-- Pecahan Baki Mengikut Kategori (Visual Bar Kemas) -->
+      <section id="categoryBreakdownSection" class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Pecahan Baki Mengikut Kategori</h3>
+          <button type="button" onclick="toggleBreakdownPanel()" id="btnToggleBreakdown" class="text-[11px] font-bold text-indigo-600 hover:underline">
+            Sembunyi
+          </button>
+        </div>
+        <div id="categoryBreakdownBars" class="space-y-2"></div>
+      </section>
+
       <!-- Filter & Sort Bar -->
       <section class="bg-white rounded-2xl p-3 card-shadow border border-slate-100 space-y-2.5">
         <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -90,6 +101,9 @@
           </button>
           <button onclick="setStatusFilter('ALL')" id="filter-ALL" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
             Semua
+          </button>
+          <button onclick="setStatusFilter('Next Month')" id="filter-Next Month" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+            Bulan Depan
           </button>
           <button onclick="setStatusFilter('Sudah Bayar')" id="filter-Sudah Bayar" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
             Sudah Bayar
@@ -381,6 +395,7 @@
   <script>
     const STORAGE_KEY_CUSTOM_ORDER = "myHutang_custom_order_v1";
     const STORAGE_KEY_EXCLUDED_IDS = "myHutang_excluded_ids_v1";
+    const STORAGE_KEY_SHOW_BREAKDOWN = "myHutang_show_breakdown_v1";
 
     let state = {
       debts: [],
@@ -390,6 +405,7 @@
       strategyMode: "snowball",
       customOrderIds: JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ORDER) || "[]"),
       excludedIds: JSON.parse(localStorage.getItem(STORAGE_KEY_EXCLUDED_IDS) || "[]"),
+      showBreakdown: localStorage.getItem(STORAGE_KEY_SHOW_BREAKDOWN) !== "false",
       jadualFilterMode: "SEMASA",
       jadualFilterId: "",
       activePayItem: null
@@ -487,6 +503,67 @@
       }
     }
 
+    function toggleBreakdownPanel() {
+      state.showBreakdown = !state.showBreakdown;
+      localStorage.setItem(STORAGE_KEY_SHOW_BREAKDOWN, String(state.showBreakdown));
+      renderCategoryBreakdown();
+    }
+
+    function renderCategoryBreakdown() {
+      const barsEl = document.getElementById("categoryBreakdownBars");
+      const btnEl = document.getElementById("btnToggleBreakdown");
+      if (!barsEl || !btnEl) return;
+
+      if (!state.showBreakdown) {
+        barsEl.classList.add("hidden");
+        btnEl.textContent = "Papar";
+        return;
+      }
+
+      barsEl.classList.remove("hidden");
+      btnEl.textContent = "Sembunyi";
+
+      const totals = new Map();
+      let grandTotal = 0;
+      state.debts.forEach(d => {
+        const bal = Number(d.bakiKeseluruhan) || 0;
+        if (bal <= 0) return;
+        const cat = d.kategori || "Umum";
+        totals.set(cat, (totals.get(cat) || 0) + bal);
+        grandTotal += bal;
+      });
+
+      const sortedCats = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+      if (!sortedCats.length || grandTotal <= 0) {
+        barsEl.innerHTML = `<p class="text-xs text-slate-400">Tiada baki hutang aktif untuk dipaparkan.</p>`;
+        return;
+      }
+
+      barsEl.innerHTML = sortedCats.map(([cat, amt]) => {
+        const pct = Math.max(2, Math.round((amt / grandTotal) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <button type="button" onclick="selectCategoryFromBreakdown('${cat}')" class="font-bold text-slate-700 hover:text-indigo-600 text-left">
+                ${cat}
+              </button>
+              <span class="font-extrabold text-slate-900">${fmtRM(amt)} <span class="text-[11px] font-semibold text-slate-400">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectCategoryFromBreakdown(cat) {
+      const sel = document.getElementById("categoryFilter");
+      if (!sel) return;
+      sel.value = sel.value === cat ? "ALL" : cat;
+      renderDebts();
+    }
+
     function showAlert(msg, type = "info") {
       const box = document.getElementById("alertBox");
       const styles = {
@@ -517,6 +594,7 @@
         syncCustomOrderList();
         populateCategories();
         updateKPIs();
+        renderCategoryBreakdown();
         renderDebts();
         renderStrategyView();
 
@@ -561,7 +639,7 @@
     function updateKPIs() {
       const aktif = state.debts.filter(d => d.bakiBulan > 0 || d.bakiKeseluruhan > 0);
       const totalKomitmen = aktif.reduce((sum, d) => sum + d.ansuranBulanan, 0);
-      const belumBayarList = aktif.filter(d => d.statusBulanIni !== "Sudah Bayar");
+      const belumBayarList = aktif.filter(d => d.statusBulanIni !== "Sudah Bayar" && d.statusBulanIni !== "Next Month");
       const tertunggakList = belumBayarList.filter(d => getCycleClassification(d.tarikhAkhirBulanan, false) === "TERTUNGGAK");
       const totalBelumBayar = belumBayarList.reduce((sum, d) => sum + d.ansuranBulanan, 0);
       const totalBakiSemua = aktif.reduce((sum, d) => sum + d.bakiKeseluruhan, 0);
@@ -611,7 +689,7 @@
       renderDebts();
     }
 
-    function renderDueDateBox(dueRaw, isPaid) {
+    function renderDueDateBox(dueRaw, isPaid, isNextMonth) {
       const tarikhLabel = formatTarikhCantik(dueRaw);
       const dueDate = parseCleanDate(dueRaw);
 
@@ -623,6 +701,20 @@
               <p class="text-sm font-extrabold text-emerald-800">&#10003; Sudah Bayar</p>
             </div>
             <span class="text-xs font-semibold text-emerald-700">Seterusnya: ${tarikhLabel}</span>
+          </div>
+        `;
+      }
+
+      if (isNextMonth) {
+        return `
+          <div class="rounded-xl px-3 py-2 bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">Jadual Kitaran Hadapan</p>
+              <p class="text-base font-extrabold tracking-tight text-sky-950 mt-0.5">&#128197; ${tarikhLabel}</p>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-600 text-white whitespace-nowrap">
+              Bulan Depan
+            </span>
           </div>
         `;
       }
@@ -687,12 +779,17 @@
 
       let list = state.debts.filter(d => {
         const isPaid = d.statusBulanIni === "Sudah Bayar";
+        const isNextMonth = d.statusBulanIni === "Next Month";
         const cycle = getCycleClassification(d.tarikhAkhirBulanan, isPaid);
 
         if (state.statusFilter === "Tertunggak") {
-          if (cycle !== "TERTUNGGAK") return false;
-        } else if (state.statusFilter !== "ALL" && d.statusBulanIni !== state.statusFilter) {
-          return false;
+          if (isNextMonth || cycle !== "TERTUNGGAK") return false;
+        } else if (state.statusFilter === "Next Month") {
+          if (!isNextMonth) return false;
+        } else if (state.statusFilter === "Belum Bayar") {
+          if (isPaid || isNextMonth) return false;
+        } else if (state.statusFilter === "Sudah Bayar") {
+          if (!isPaid) return false;
         }
 
         if (cat !== "ALL" && d.kategori !== cat) return false;
@@ -717,11 +814,13 @@
         const paidBln = Math.min(totalBln, d.bulanSudahBayar || 0);
         const pct = Math.min(100, Math.round((paidBln / totalBln) * 100));
         const isPaid = d.statusBulanIni === "Sudah Bayar";
+        const isNextMonth = d.statusBulanIni === "Next Month";
         const cycle = getCycleClassification(d.tarikhAkhirBulanan, isPaid);
         const hasSchedule = state.schedules.some(s => s.idHutang === d.id);
 
         let cardBorder = "border-slate-200";
         if (isPaid) cardBorder = "border-emerald-200";
+        else if (isNextMonth) cardBorder = "border-sky-200";
         else if (cycle === "TERTUNGGAK") cardBorder = "border-rose-400 ring-1 ring-rose-200";
 
         return `
@@ -731,8 +830,9 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${d.id}</span>
                   <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${d.kategori || 'Umum'}</span>
-                  ${cycle === "TERTUNGGAK" ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
-                  ${cycle === "BULAN_INI" ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
+                  ${isNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
+                  ${!isPaid && !isNextMonth && cycle === "TERTUNGGAK" ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
+                  ${!isPaid && !isNextMonth && cycle === "BULAN_INI" ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
                   ${hasSchedule ? `<span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">Berjadual</span>` : ''}
                 </div>
                 <h2 class="text-base font-extrabold text-slate-900 mt-1">${d.nama}</h2>
@@ -743,7 +843,7 @@
               </div>
             </div>
 
-            ${renderDueDateBox(d.tarikhAkhirBulanan, isPaid)}
+            ${renderDueDateBox(d.tarikhAkhirBulanan, isPaid, isNextMonth)}
 
             <div class="space-y-1">
               <div class="flex justify-between text-[11px] text-slate-500">
