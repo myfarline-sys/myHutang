@@ -1,1512 +1,1582 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>myHutang V1.10 &mdash; Pengurusan &amp; Strategi Hutang</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .card-shadow {
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-    }
-  </style>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+ <title>myHutang V1.11 &mdash; Pengurusan &amp; Strategi Hutang</title>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <style>
+ body {
+ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+ background-color: #f1f5f9;
+ -webkit-tap-highlight-color: transparent;
+ }
+ .card-shadow {
+ box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+ }
+ </style>
 </head>
 <body class="text-slate-800 pb-24">
 
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
-    const APP_VERSION = "V1.10";
-  </script>
+ <script>
+ const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
+ const APP_VERSION = "V1.11";
+ </script>
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3.5 shadow-md">
-    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
-          <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-            V1.10
-          </span>
+ <!-- Top Header -->
+ <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3.5 shadow-md">
+ <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+ <div>
+ <div class="flex items-center gap-2">
+ <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
+ <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+ V1.11
+ </span>
+ </div>
+ <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
+ </div>
+ <div class="flex items-center gap-2">
+ <button onclick="openAddModal()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl transition">
+ + Hutang
+ </button>
+ <button onclick="loadData(true)" id="btnRefresh" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs px-3 py-2 rounded-xl border border-slate-700 transition">
+ &#8635; Sync
+ </button>
+ </div>
+ </div>
+ </header>
+
+ <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+
+ <!-- Status Banner -->
+ <div id="alertBox" class="hidden rounded-2xl px-4 py-3 text-xs font-medium border"></div>
+
+ <!-- ==================== VIEW 1: SENARAI HUTANG ==================== -->
+ <div id="view-senarai" class="space-y-4">
+
+ <!-- KPI Summary Cards -->
+ <section class="grid grid-cols-2 gap-3">
+ <div class="bg-white rounded-2xl p-4 card-shadow border border-rose-200 bg-rose-50/50">
+ <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Perlu Bayar (Hingga 10hb)</p>
+ <p id="kpiBelumBayar" class="text-xl font-extrabold text-rose-700 mt-1">RM 0.00</p>
+ <p id="kpiTertunggakCount" class="text-xs text-rose-600/80 mt-0.5 font-medium">0 belum selesai</p>
+ </div>
+
+ <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-200">
+ <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Komitmen Bulanan</p>
+ <p id="kpiKomitmen" class="text-xl font-extrabold text-slate-900 mt-1">RM 0.00</p>
+ <p id="kpiBilAktif" class="text-xs text-slate-500 mt-0.5">0 akaun aktif</p>
+ </div>
+
+ <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+ <p class="text-[11px] font-semibold text-slate-500 uppercase">Baki Keseluruhan</p>
+ <p id="kpiBakiSemua" class="text-base font-bold text-indigo-700 mt-0.5">RM 0.00</p>
+ </div>
+
+ <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+ <p class="text-[11px] font-semibold text-slate-500 uppercase">Bebas Hutang Penuh</p>
+ <p id="kpiTarikhTamat" class="text-base font-bold text-emerald-700 mt-0.5">-</p>
+ </div>
+ </section>
+
+ <!-- Pecahan Baki Mengikut Kategori -->
+ <section id="categoryBreakdownSection" class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2.5">
+ <div class="flex items-center justify-between">
+ <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Pecahan Baki Mengikut Kategori</h3>
+ <button type="button" onclick="toggleBreakdownPanel()" id="btnToggleBreakdown" class="text-[11px] font-bold text-indigo-600 hover:underline">
+ Sembunyi
+ </button>
+ </div>
+ <div id="categoryBreakdownBars" class="space-y-2"></div>
+ </section>
+
+ <!-- Filter & Sort Bar -->
+ <section class="bg-white rounded-2xl p-3 card-shadow border border-slate-100 space-y-2.5">
+ <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+ <button onclick="setStatusFilter('Belum Bayar')" id="filter-Belum Bayar" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
+ Belum Bayar
+ </button>
+ <button onclick="setStatusFilter('Tertunggak')" id="filter-Tertunggak" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ &#9888;&#65039; Tertunggak
+ </button>
+ <button onclick="setStatusFilter('ALL')" id="filter-ALL" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ Semua
+ </button>
+ <button onclick="setStatusFilter('Next Month')" id="filter-Next Month" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ Bulan Depan
+ </button>
+ <button onclick="setStatusFilter('Sudah Bayar')" id="filter-Sudah Bayar" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ Sudah Bayar
+ </button>
+ </div>
+
+ <p id="filterHintText" class="text-[11px] text-slate-500 px-1">
+ Memaparkan komitmen bulan semasa &amp; sehingga 10hb bulan berikutnya (persediaan gaji 1hb).
+ </p>
+
+ <div class="grid grid-cols-2 gap-2">
+ <select id="sortSelect" onchange="renderDebts()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
+ <option value="dueDate">Susunan: Due Date Terhampir</option>
+ <option value="snowball">Snowball (Baki Bulan Sikit)</option>
+ <option value="avalanche">Ansuran Tertinggi</option>
+ </select>
+ <select id="categoryFilter" onchange="renderDebts()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
+ <option value="ALL">Semua Kategori</option>
+ </select>
+ </div>
+ </section>
+
+ <!-- Loading Skeleton -->
+ <div id="loadingBox" class="space-y-3">
+ <div class="bg-white rounded-2xl p-4 h-32 animate-pulse border border-slate-100"></div>
+ <div class="bg-white rounded-2xl p-4 h-32 animate-pulse border border-slate-100"></div>
+ </div>
+
+ <!-- Debt Cards Container -->
+ <section id="debtList" class="space-y-3.5"></section>
+ </div>
+
+ <!-- ==================== VIEW 2: STRATEGI LANGSAI HUTANG ==================== -->
+ <div id="view-strategi" class="hidden space-y-4">
+
+ <section class="bg-white rounded-2xl p-4 card-shadow border border-slate-200 space-y-3">
+ <div>
+ <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Pelan Bebas Hutang</span>
+ <h2 class="text-base font-extrabold text-slate-900 mt-1">Simulasi &amp; Susunan Strategi Langsai Hutang</h2>
+ <p class="text-xs text-slate-500 mt-0.5">Pilih kaedah automatik atau susun sendiri keutamaan hutang mengikut keselesaan anda.</p>
+ </div>
+
+ <div class="grid grid-cols-3 gap-2 pt-1">
+ <button type="button" onclick="setStrategyMode('snowball')" id="stratBtn-snowball" class="p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition">
+ <div class="text-xs font-extrabold text-indigo-900">&#10052;&#65039; Snowball</div>
+ <p class="text-[10px] text-indigo-800/80 mt-0.5 leading-snug">Baki paling kecil dahulu.</p>
+ </button>
+
+ <button type="button" onclick="setStrategyMode('avalanche')" id="stratBtn-avalanche" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
+ <div class="text-xs font-extrabold text-slate-800">&#9889; Avalanche</div>
+ <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Ansuran terbesar dahulu.</p>
+ </button>
+
+ <button type="button" onclick="setStrategyMode('custom')" id="stratBtn-custom" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
+ <div class="text-xs font-extrabold text-slate-800">&#9995; Pilih Sendiri</div>
+ <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Susun &amp; tanda pilihan sendiri.</p>
+ </button>
+ </div>
+
+ <div id="customControlsBox" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-3">
+ <div class="flex items-center justify-between gap-2 flex-wrap">
+ <p class="text-xs font-extrabold text-indigo-950">Mod Susunan Sendiri (Laju &amp; Kemas)</p>
+ <div class="flex items-center gap-1.5">
+ <button type="button" onclick="selectAllCustomDebts()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
+ Pilih Semua
+ </button>
+ <button type="button" onclick="clearAllCustomDebts()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+ Kosongkan
+ </button>
+ <button type="button" onclick="resetCustomOrderFromSnowball()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
+ &#8635; Snowball
+ </button>
+ </div>
+ </div>
+
+ <p class="text-[11px] text-indigo-800 leading-relaxed">
+ Klik <b>&#10003; Masuk Pelan</b> untuk pilih/buang hutang. Hutang yang dikecualikan akan <b>terus ditolak ke bawah</b> supaya senarai aktif sentiasa rapat. Untuk ubah kedudukan dengan pantas, guna <b>&#9193; #1</b> (terus ke atas sekali) atau pilih nombor urutan pada menu <b>#</b>.
+ </p>
+
+ <div id="excludedQuickBar" class="hidden pt-1 border-t border-indigo-200/80 space-y-1.5">
+ <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Dikecualikan (Klik untuk masukkan semula):</p>
+ <div id="excludedChipsContainer" class="flex flex-wrap gap-1.5"></div>
+ </div>
+ </div>
+
+ <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
+ <div class="flex items-center justify-between">
+ <label for="extraBudgetSlider" class="text-xs font-bold text-slate-700">Bajet Tambahan Bulanan (Rollover Ekstra)</label>
+ <span id="extraBudgetLabel" class="text-sm font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg">RM 0 / bln</span>
+ </div>
+ <input id="extraBudgetSlider" type="range" min="0" max="1500" step="50" value="0" oninput="renderStrategyView()" class="w-full accent-indigo-600 cursor-pointer" />
+ <div class="flex justify-between text-[10px] text-slate-400 font-medium">
+ <span>RM 0 (Rollover ansuran tamat sahaja)</span>
+ <span>+RM 750</span>
+ <span>+RM 1,500</span>
+ </div>
+ </div>
+ </section>
+
+ <section class="grid grid-cols-2 gap-3">
+ <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-200">
+ <p class="text-[11px] font-bold text-slate-500 uppercase">Tempoh Biasa (Tanpa Rollover)</p>
+ <p id="stratNormalMonths" class="text-xl font-extrabold text-slate-800 mt-1">0 bulan</p>
+ <p id="stratNormalDate" class="text-xs text-slate-500 mt-0.5">Anggaran tamat: -</p>
+ </div>
+
+ <div class="bg-white rounded-2xl p-4 card-shadow border border-emerald-300 bg-emerald-50/60">
+ <p class="text-[11px] font-bold text-emerald-700 uppercase">Dengan Strategi Ini</p>
+ <p id="stratNewMonths" class="text-xl font-extrabold text-emerald-800 mt-1">0 bulan</p>
+ <p id="stratSavedBadge" class="text-xs font-bold text-emerald-700 mt-0.5">Jimat 0 bulan lebih awal!</p>
+ </div>
+ </section>
+
+ <div id="stratFocusBanner" class="bg-indigo-900 text-white rounded-2xl p-4 card-shadow space-y-1.5">
+ <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">&#127919; Sasaran Utama Anda Sekarang</p>
+ <h3 id="stratFocusTitle" class="text-base font-extrabold">-</h3>
+ <p id="stratFocusDesc" class="text-xs text-indigo-100 leading-relaxed">-</p>
+ </div>
+
+ <section class="space-y-2.5">
+ <div class="flex items-center justify-between px-1">
+ <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Urutan Keutamaan Langsai Hutang</h3>
+ <span id="stratCountLabel" class="text-[11px] font-semibold text-slate-500">0 akaun aktif</span>
+ </div>
+ <div id="stratOrderList" class="space-y-3"></div>
+ </section>
+
+ </div>
+
+ 
+    <!-- ==================== VIEW 3: KUTIPAN RAKAN ==================== -->
+    <div id="view-kutipan" class="hidden space-y-4">
+
+      <!-- Ringkasan Kutipan Rakan -->
+      <section class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-amber-200 bg-amber-50/50">
+          <p class="text-[10px] font-bold text-amber-700 uppercase tracking-wide">Perlu Dikutip</p>
+          <p id="kpiPerluKutipan" class="text-base font-extrabold text-amber-800 mt-1">RM 0.00</p>
+          <p id="kpiBilBelumKutipan" class="text-[11px] text-amber-700/80 mt-0.5">0 item</p>
         </div>
-        <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button onclick="openAddModal()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl transition">
-          + Hutang
-        </button>
-        <button onclick="loadData(true)" id="btnRefresh" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs px-3 py-2 rounded-xl border border-slate-700 transition">
-          &#8635; Sync
-        </button>
-      </div>
-    </div>
-  </header>
 
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
-
-    <!-- Status Banner -->
-    <div id="alertBox" class="hidden rounded-2xl px-4 py-3 text-xs font-medium border"></div>
-
-    <!-- ==================== VIEW 1: SENARAI HUTANG ==================== -->
-    <div id="view-senarai" class="space-y-4">
-
-      <!-- KPI Summary Cards -->
-      <section class="grid grid-cols-2 gap-3">
-        <div class="bg-white rounded-2xl p-4 card-shadow border border-rose-200 bg-rose-50/50">
-          <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Perlu Bayar (Hingga 10hb)</p>
-          <p id="kpiBelumBayar" class="text-xl font-extrabold text-rose-700 mt-1">RM 0.00</p>
-          <p id="kpiTertunggakCount" class="text-xs text-rose-600/80 mt-0.5 font-medium">0 belum selesai</p>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-emerald-200 bg-emerald-50/50">
+          <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Sudah Dikutip</p>
+          <p id="kpiSudahKutipan" class="text-base font-extrabold text-emerald-800 mt-1">RM 0.00</p>
+          <p id="kpiBilSudahKutipan" class="text-[11px] text-emerald-700/80 mt-0.5">0 item</p>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-200">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Komitmen Bulanan</p>
-          <p id="kpiKomitmen" class="text-xl font-extrabold text-slate-900 mt-1">RM 0.00</p>
-          <p id="kpiBilAktif" class="text-xs text-slate-500 mt-0.5">0 akaun aktif</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Baki Keseluruhan</p>
-          <p id="kpiBakiSemua" class="text-base font-bold text-indigo-700 mt-0.5">RM 0.00</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Bebas Hutang Penuh</p>
-          <p id="kpiTarikhTamat" class="text-base font-bold text-emerald-700 mt-0.5">-</p>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-200">
+          <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Baki Lepas</p>
+          <p id="kpiBakiLepasKutipan" class="text-base font-extrabold text-indigo-700 mt-1">RM 0.00</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Bawaan</p>
         </div>
       </section>
 
-      <!-- Pecahan Baki Mengikut Kategori -->
-      <section id="categoryBreakdownSection" class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Pecahan Baki Mengikut Kategori</h3>
-          <button type="button" onclick="toggleBreakdownPanel()" id="btnToggleBreakdown" class="text-[11px] font-bold text-indigo-600 hover:underline">
-            Sembunyi
-          </button>
+      <!-- Penapis Rakan & Status + Tambah Kutipan -->
+      <section class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" onclick="setKutipanFilter('BELUM')" id="kfilter-BELUM" class="kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
+              Belum Bayar
+            </button>
+            <button type="button" onclick="setKutipanFilter('SUDAH')" id="kfilter-SUDAH" class="kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+              Sudah Bayar
+            </button>
+            <button type="button" onclick="setKutipanFilter('ALL')" id="kfilter-ALL" class="kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+              Semua
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="copyKutipanSummary()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
+              &#128203; Salin Teks
+            </button>
+            <button type="button" onclick="openAddKutipanModal()" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+              + Rekod
+            </button>
+          </div>
         </div>
-        <div id="categoryBreakdownBars" class="space-y-2"></div>
-      </section>
-
-      <!-- Filter & Sort Bar -->
-      <section class="bg-white rounded-2xl p-3 card-shadow border border-slate-100 space-y-2.5">
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button onclick="setStatusFilter('Belum Bayar')" id="filter-Belum Bayar" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
-            Belum Bayar
-          </button>
-          <button onclick="setStatusFilter('Tertunggak')" id="filter-Tertunggak" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            &#9888;&#65039; Tertunggak
-          </button>
-          <button onclick="setStatusFilter('ALL')" id="filter-ALL" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            Semua
-          </button>
-          <button onclick="setStatusFilter('Next Month')" id="filter-Next Month" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            Bulan Depan
-          </button>
-          <button onclick="setStatusFilter('Sudah Bayar')" id="filter-Sudah Bayar" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            Sudah Bayar
-          </button>
-        </div>
-
-        <p id="filterHintText" class="text-[11px] text-slate-500 px-1">
-          Memaparkan komitmen bulan semasa &amp; sehingga 10hb bulan berikutnya (persediaan gaji 1hb).
-        </p>
 
         <div class="grid grid-cols-2 gap-2">
-          <select id="sortSelect" onchange="renderDebts()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
-            <option value="dueDate">Susunan: Due Date Terhampir</option>
-            <option value="snowball">Snowball (Baki Bulan Sikit)</option>
-            <option value="avalanche">Ansuran Tertinggi</option>
+          <select id="kutipanFriendFilter" onchange="renderKutipanView()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
+            <option value="ALL">Semua Rakan</option>
           </select>
-          <select id="categoryFilter" onchange="renderDebts()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
-            <option value="ALL">Semua Kategori</option>
+          <select id="kutipanCycleFilter" onchange="renderKutipanView()" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800">
+            <option value="ALL">Semua Kitaran</option>
           </select>
         </div>
       </section>
 
-      <!-- Loading Skeleton -->
-      <div id="loadingBox" class="space-y-3">
-        <div class="bg-white rounded-2xl p-4 h-32 animate-pulse border border-slate-100"></div>
-        <div class="bg-white rounded-2xl p-4 h-32 animate-pulse border border-slate-100"></div>
-      </div>
-
-      <!-- Debt Cards Container -->
-      <section id="debtList" class="space-y-3.5"></section>
-    </div>
-
-    <!-- ==================== VIEW 2: STRATEGI LANGSAI HUTANG ==================== -->
-    <div id="view-strategi" class="hidden space-y-4">
-
-      <section class="bg-white rounded-2xl p-4 card-shadow border border-slate-200 space-y-3">
-        <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Pelan Bebas Hutang</span>
-          <h2 class="text-base font-extrabold text-slate-900 mt-1">Simulasi &amp; Susunan Strategi Langsai Hutang</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Pilih kaedah automatik atau susun sendiri keutamaan hutang mengikut keselesaan anda.</p>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button type="button" onclick="setStrategyMode('snowball')" id="stratBtn-snowball" class="p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition">
-            <div class="text-xs font-extrabold text-indigo-900">&#10052;&#65039; Snowball</div>
-            <p class="text-[10px] text-indigo-800/80 mt-0.5 leading-snug">Baki paling kecil dahulu.</p>
-          </button>
-
-          <button type="button" onclick="setStrategyMode('avalanche')" id="stratBtn-avalanche" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
-            <div class="text-xs font-extrabold text-slate-800">&#9889; Avalanche</div>
-            <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Ansuran terbesar dahulu.</p>
-          </button>
-
-          <button type="button" onclick="setStrategyMode('custom')" id="stratBtn-custom" class="p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition">
-            <div class="text-xs font-extrabold text-slate-800">&#9995; Pilih Sendiri</div>
-            <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">Susun &amp; tanda pilihan sendiri.</p>
-          </button>
-        </div>
-
-        <div id="customControlsBox" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <p class="text-xs font-extrabold text-indigo-950">Mod Susunan Sendiri (Laju &amp; Kemas)</p>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="selectAllCustomDebts()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
-                Pilih Semua
-              </button>
-              <button type="button" onclick="clearAllCustomDebts()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
-                Kosongkan
-              </button>
-              <button type="button" onclick="resetCustomOrderFromSnowball()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
-                &#8635; Snowball
-              </button>
-            </div>
-          </div>
-
-          <p class="text-[11px] text-indigo-800 leading-relaxed">
-            Klik <b>&#10003; Masuk Pelan</b> untuk pilih/buang hutang. Hutang yang dikecualikan akan <b>terus ditolak ke bawah</b> supaya senarai aktif sentiasa rapat. Untuk ubah kedudukan dengan pantas, guna <b>&#9193; #1</b> (terus ke atas sekali) atau pilih nombor urutan pada menu <b>#</b>.
-          </p>
-
-          <div id="excludedQuickBar" class="hidden pt-1 border-t border-indigo-200/80 space-y-1.5">
-            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Dikecualikan (Klik untuk masukkan semula):</p>
-            <div id="excludedChipsContainer" class="flex flex-wrap gap-1.5"></div>
-          </div>
-        </div>
-
-        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="extraBudgetSlider" class="text-xs font-bold text-slate-700">Bajet Tambahan Bulanan (Rollover Ekstra)</label>
-            <span id="extraBudgetLabel" class="text-sm font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg">RM 0 / bln</span>
-          </div>
-          <input id="extraBudgetSlider" type="range" min="0" max="1500" step="50" value="0" oninput="renderStrategyView()" class="w-full accent-indigo-600 cursor-pointer" />
-          <div class="flex justify-between text-[10px] text-slate-400 font-medium">
-            <span>RM 0 (Rollover ansuran tamat sahaja)</span>
-            <span>+RM 750</span>
-            <span>+RM 1,500</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="grid grid-cols-2 gap-3">
-        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-200">
-          <p class="text-[11px] font-bold text-slate-500 uppercase">Tempoh Biasa (Tanpa Rollover)</p>
-          <p id="stratNormalMonths" class="text-xl font-extrabold text-slate-800 mt-1">0 bulan</p>
-          <p id="stratNormalDate" class="text-xs text-slate-500 mt-0.5">Anggaran tamat: -</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 card-shadow border border-emerald-300 bg-emerald-50/60">
-          <p class="text-[11px] font-bold text-emerald-700 uppercase">Dengan Strategi Ini</p>
-          <p id="stratNewMonths" class="text-xl font-extrabold text-emerald-800 mt-1">0 bulan</p>
-          <p id="stratSavedBadge" class="text-xs font-bold text-emerald-700 mt-0.5">Jimat 0 bulan lebih awal!</p>
-        </div>
-      </section>
-
-      <div id="stratFocusBanner" class="bg-indigo-900 text-white rounded-2xl p-4 card-shadow space-y-1.5">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">&#127919; Sasaran Utama Anda Sekarang</p>
-        <h3 id="stratFocusTitle" class="text-base font-extrabold">-</h3>
-        <p id="stratFocusDesc" class="text-xs text-indigo-100 leading-relaxed">-</p>
-      </div>
-
-      <section class="space-y-2.5">
-        <div class="flex items-center justify-between px-1">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Urutan Keutamaan Langsai Hutang</h3>
-          <span id="stratCountLabel" class="text-[11px] font-semibold text-slate-500">0 akaun aktif</span>
-        </div>
-        <div id="stratOrderList" class="space-y-3"></div>
-      </section>
-
+      <!-- Senarai Kad Kutipan Rakan -->
+      <section id="kutipanList" class="space-y-3"></section>
     </div>
 
   </main>
 
-  <!-- Bottom Navigation Bar (3 Tab Utama) -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 z-30">
-    <div class="max-w-2xl mx-auto grid grid-cols-3 gap-2">
-      <button onclick="switchMainTab('senarai')" id="nav-senarai" class="flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-slate-900 text-white font-bold text-xs transition">
+ <!-- Bottom Navigation Bar (4 Tab Utama) -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 px-2.5 py-2 z-30">
+    <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5">
+      <button onclick="switchMainTab('senarai')" id="nav-senarai" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-900 text-white font-bold text-[11px] transition">
         <span>&#128203; Senarai</span>
       </button>
-      <button onclick="switchMainTab('strategi')" id="nav-strategi" class="flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition">
+      <button onclick="switchMainTab('strategi')" id="nav-strategi" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition">
         <span>&#128640; Strategi</span>
       </button>
-      <button onclick="openJadualModal()" class="flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 font-bold text-xs transition">
+      <button onclick="switchMainTab('kutipan')" id="nav-kutipan" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition">
+        <span>&#129309; Kutipan</span>
+      </button>
+      <button onclick="openJadualModal()" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 font-bold text-[11px] transition">
         <span>&#128197; Jadual</span>
       </button>
     </div>
   </nav>
 
-  <!-- Modal: Bayar / Advance Payment -->
-  <div id="payModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-xl">
-      <div class="flex items-start justify-between">
-        <div>
-          <span id="payModalId" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600"></span>
-          <h3 id="payModalTitle" class="text-base font-bold text-slate-900"></h3>
-        </div>
-        <button onclick="closePayModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
-      </div>
+ <!-- Modal: Bayar / Advance Payment -->
+ <div id="payModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+ <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-xl">
+ <div class="flex items-start justify-between">
+ <div>
+ <span id="payModalId" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600"></span>
+ <h3 id="payModalTitle" class="text-base font-bold text-slate-900"></h3>
+ </div>
+ <button onclick="closePayModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
+ </div>
 
-      <div class="bg-slate-50 rounded-2xl p-3 text-xs space-y-1.5 border border-slate-200">
-        <div class="flex justify-between">
-          <span class="text-slate-500">Ansuran / Bil Semasa:</span>
-          <span id="payModalAmount" class="font-bold text-slate-900"></span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-slate-500">Tarikh Akhir Bayaran:</span>
-          <span id="payModalDue" class="font-bold text-rose-700"></span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-slate-500">Baki Bulan Tinggal:</span>
-          <span id="payModalRemMonths" class="font-semibold text-slate-700"></span>
-        </div>
-      </div>
+ <div class="bg-slate-50 rounded-2xl p-3 text-xs space-y-1.5 border border-slate-200">
+ <div class="flex justify-between">
+ <span class="text-slate-500">Ansuran / Bil Semasa:</span>
+ <span id="payModalAmount" class="font-bold text-slate-900"></span>
+ </div>
+ <div class="flex justify-between">
+ <span class="text-slate-500">Tarikh Akhir Bayaran:</span>
+ <span id="payModalDue" class="font-bold text-rose-700"></span>
+ </div>
+ <div class="flex justify-between">
+ <span class="text-slate-500">Baki Bulan Tinggal:</span>
+ <span id="payModalRemMonths" class="font-semibold text-slate-700"></span>
+ </div>
+ </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bilangan Bulan Dibayar (1 = Bulan Ini, &gt;1 = Advance)</label>
-        <div class="grid grid-cols-4 gap-2 mb-2">
-          <button type="button" onclick="setAdvanceMonths(1)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900">1 Bln</button>
-          <button type="button" onclick="setAdvanceMonths(2)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">2 Bln</button>
-          <button type="button" onclick="setAdvanceMonths(3)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">3 Bln</button>
-          <button type="button" onclick="setAdvanceMonths(6)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">6 Bln</button>
-        </div>
-        <input id="advanceMonthsInput" type="number" min="1" max="60" value="1" oninput="updatePayEstimate()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <p id="payEstimateText" class="text-xs text-emerald-700 font-medium mt-1.5"></p>
-      </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bilangan Bulan Dibayar (1 = Bulan Ini, &gt;1 = Advance)</label>
+ <div class="grid grid-cols-4 gap-2 mb-2">
+ <button type="button" onclick="setAdvanceMonths(1)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900">1 Bln</button>
+ <button type="button" onclick="setAdvanceMonths(2)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">2 Bln</button>
+ <button type="button" onclick="setAdvanceMonths(3)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">3 Bln</button>
+ <button type="button" onclick="setAdvanceMonths(6)" class="adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">6 Bln</button>
+ </div>
+ <input id="advanceMonthsInput" type="number" min="1" max="60" value="1" oninput="updatePayEstimate()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+ <p id="payEstimateText" class="text-xs text-emerald-700 font-medium mt-1.5"></p>
+ </div>
 
-      <div class="flex gap-2 pt-1">
-        <button onclick="closePayModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Batal</button>
-        <button onclick="submitPayment()" id="btnConfirmPay" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
-          Sahkan Bayaran
-        </button>
-      </div>
-    </div>
-  </div>
+ <div class="flex gap-2 pt-1">
+ <button onclick="closePayModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Batal</button>
+ <button onclick="submitPayment()" id="btnConfirmPay" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+ Sahkan Bayaran
+ </button>
+ </div>
+ </div>
+ </div>
 
-  <!-- Modal: Jadual Bulanan -->
-  <div id="jadualModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3 sm:p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
-      <div class="px-5 py-4 border-b border-slate-100 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Jadual Bayaran Bulanan</h3>
-            <p id="jadualSubtitle" class="text-xs text-slate-500">Senarai bil berjadual yang belum dijelaskan</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="confirmResetMonth()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 hover:bg-amber-200">
-              &#128260; Reset Bulan
-            </button>
-            <button onclick="closeJadualModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
-          </div>
-        </div>
+ <!-- Modal: Jadual Bulanan -->
+ <div id="jadualModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3 sm:p-4 z-50">
+ <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+ <div class="px-5 py-4 border-b border-slate-100 space-y-3">
+ <div class="flex items-center justify-between">
+ <div>
+ <h3 class="text-base font-bold text-slate-900">Jadual Bayaran Bulanan</h3>
+ <p id="jadualSubtitle" class="text-xs text-slate-500">Senarai bil berjadual yang belum dijelaskan</p>
+ </div>
+ <div class="flex items-center gap-2">
+ <button onclick="confirmResetMonth()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 hover:bg-amber-200">
+ &#128260; Reset Bulan
+ </button>
+ <button onclick="closeJadualModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
+ </div>
+ </div>
 
-        <div id="jadualModalAlert" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
+ <div id="jadualModalAlert" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
 
-        <div class="flex items-center gap-1.5 overflow-x-auto">
-          <button onclick="setJadualFilter('BELUM')" id="jfilter-BELUM" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
-            Semua Belum Bayar
-          </button>
-          <button onclick="setJadualFilter('SEMASA')" id="jfilter-SEMASA" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            Semasa &amp; Tertunggak
-          </button>
-          <button onclick="setJadualFilter('ALL')" id="jfilter-ALL" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-            Semua Rekod
-          </button>
-        </div>
-      </div>
-      <div id="jadualBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
-    </div>
-  </div>
+ <div class="flex items-center gap-1.5 overflow-x-auto">
+ <button onclick="setJadualFilter('BELUM')" id="jfilter-BELUM" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap">
+ Semua Belum Bayar
+ </button>
+ <button onclick="setJadualFilter('SEMASA')" id="jfilter-SEMASA" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ Semasa &amp; Tertunggak
+ </button>
+ <button onclick="setJadualFilter('ALL')" id="jfilter-ALL" class="jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+ Semua Rekod
+ </button>
+ </div>
+ </div>
+ <div id="jadualBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+ </div>
+ </div>
 
-  <!-- Modal: Tambah Hutang Baharu -->
-  <div id="addModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Tambah Hutang Baharu</h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
-      </div>
+ <!-- Modal: Tambah Hutang Baharu -->
+ <div id="addModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+ <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+ <div class="flex items-center justify-between">
+ <h3 class="text-base font-bold text-slate-900">Tambah Hutang Baharu</h3>
+ <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&#10005;</button>
+ </div>
 
-      <form id="addDebtForm" onsubmit="submitNewDebt(event)" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Nama Hutang / Institusi</label>
-          <input name="nama" required placeholder="Contoh: Pinjaman AEON / Kad Kredit" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
-            <select name="kategori" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-              <option value="Peribadi">Peribadi</option>
-              <option value="BNPL">BNPL</option>
-              <option value="Kenderaan">Kenderaan</option>
-              <option value="Rumah">Rumah</option>
-              <option value="Kad Kredit">Kad Kredit</option>
-              <option value="Lain-lain">Lain-lain</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Ansuran Bulanan (RM)</label>
-            <input name="ansuranBulanan" type="number" step="0.01" min="0" required placeholder="250.00" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Jumlah Tempoh (Bulan)</label>
-            <input name="jumlahBulan" type="number" min="1" required placeholder="24" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Bulan Sudah Bayar</label>
-            <input name="bulanSudahBayar" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Tarikh Mula</label>
-            <input name="tarikhMula" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Due Date Bulan Ini</label>
-            <input name="tarikhAkhirBulanan" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-          </div>
-        </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl font-semibold bg-slate-100 text-slate-700">Batal</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Simpan ke Sheet</button>
-        </div>
-      </form>
-    </div>
-  </div>
+ <form id="addDebtForm" onsubmit="submitNewDebt(event)" class="space-y-3 text-xs">
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Nama Hutang / Institusi</label>
+ <input name="nama" required placeholder="Contoh: Pinjaman AEON / Kad Kredit" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ <div class="grid grid-cols-2 gap-2.5">
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+ <select name="kategori" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+ <option value="Peribadi">Peribadi</option>
+ <option value="BNPL">BNPL</option>
+ <option value="Kenderaan">Kenderaan</option>
+ <option value="Rumah">Rumah</option>
+ <option value="Kad Kredit">Kad Kredit</option>
+ <option value="Lain-lain">Lain-lain</option>
+ </select>
+ </div>
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Ansuran Bulanan (RM)</label>
+ <input name="ansuranBulanan" type="number" step="0.01" min="0" required placeholder="250.00" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ </div>
+ <div class="grid grid-cols-2 gap-2.5">
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Jumlah Tempoh (Bulan)</label>
+ <input name="jumlahBulan" type="number" min="1" required placeholder="24" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Bulan Sudah Bayar</label>
+ <input name="bulanSudahBayar" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ </div>
+ <div class="grid grid-cols-2 gap-2.5">
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Tarikh Mula</label>
+ <input name="tarikhMula" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ <div>
+ <label class="block font-semibold text-slate-700 mb-1">Due Date Bulan Ini</label>
+ <input name="tarikhAkhirBulanan" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+ </div>
+ </div>
+ <div class="flex gap-2 pt-2">
+ <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl font-semibold bg-slate-100 text-slate-700">Batal</button>
+ <button type="submit" class="flex-1 py-2.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Simpan ke Sheet</button>
+ </div>
+ </form>
+ </div>
+ </div>
 
-  <script>
-    const STORAGE_KEY_CUSTOM_ORDER = "myHutang_custom_order_v1";
-    const STORAGE_KEY_EXCLUDED_IDS = "myHutang_excluded_ids_v1";
-    const STORAGE_KEY_SHOW_BREAKDOWN = "myHutang_show_breakdown_v1";
-    const STORAGE_KEY_PAID_HISTORY = "myHutang_paid_history_v1";
+ <script>
+ const STORAGE_KEY_CUSTOM_ORDER = "myHutang_custom_order_v1";
+ const STORAGE_KEY_EXCLUDED_IDS = "myHutang_excluded_ids_v1";
+ const STORAGE_KEY_SHOW_BREAKDOWN = "myHutang_show_breakdown_v1";
+ const STORAGE_KEY_PAID_HISTORY = "myHutang_paid_history_v1";
 
-    let state = {
-      debts: [],
-      schedules: [],
-      activeTab: "senarai",
-      statusFilter: "Belum Bayar",
-      strategyMode: "snowball",
-      customOrderIds: JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ORDER) || "[]"),
-      excludedIds: JSON.parse(localStorage.getItem(STORAGE_KEY_EXCLUDED_IDS) || "[]"),
-      paidHistory: JSON.parse(localStorage.getItem(STORAGE_KEY_PAID_HISTORY) || "{}"),
-      showBreakdown: localStorage.getItem(STORAGE_KEY_SHOW_BREAKDOWN) !== "false",
-      jadualFilterMode: "BELUM",
-      jadualFilterId: "",
-      payingScheduleRows: [],
-      activePayItem: null
-    };
+ let state = {
+ debts: [],
+ schedules: [],
+ activeTab: "senarai",
+ statusFilter: "Belum Bayar",
+ strategyMode: "snowball",
+ customOrderIds: JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ORDER) || "[]"),
+ excludedIds: JSON.parse(localStorage.getItem(STORAGE_KEY_EXCLUDED_IDS) || "[]"),
+ paidHistory: JSON.parse(localStorage.getItem(STORAGE_KEY_PAID_HISTORY) || "{}"),
+ showBreakdown: localStorage.getItem(STORAGE_KEY_SHOW_BREAKDOWN) !== "false",
+ jadualFilterMode: "BELUM",
+ jadualFilterId: "",
+ payingScheduleRows: [],
+ activePayItem: null
+ };
 
-    const BULAN_MY = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"];
+ const BULAN_MY = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"];
 
-    const fmtRM = (num) => "RM " + (Number(num) || 0).toLocaleString("en-MY", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+ const fmtRM = (num) => "RM " + (Number(num) || 0).toLocaleString("en-MY", {
+ minimumFractionDigits: 2,
+ maximumFractionDigits: 2
+ });
 
-    function saveCustomPrefs() {
-      localStorage.setItem(STORAGE_KEY_CUSTOM_ORDER, JSON.stringify(state.customOrderIds));
-      localStorage.setItem(STORAGE_KEY_EXCLUDED_IDS, JSON.stringify(state.excludedIds));
-    }
+ function saveCustomPrefs() {
+ localStorage.setItem(STORAGE_KEY_CUSTOM_ORDER, JSON.stringify(state.customOrderIds));
+ localStorage.setItem(STORAGE_KEY_EXCLUDED_IDS, JSON.stringify(state.excludedIds));
+ }
 
-    function savePaidHistory() {
-      localStorage.setItem(STORAGE_KEY_PAID_HISTORY, JSON.stringify(state.paidHistory));
-    }
+ function savePaidHistory() {
+ localStorage.setItem(STORAGE_KEY_PAID_HISTORY, JSON.stringify(state.paidHistory));
+ }
 
-    function getCurrentMonthKey() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    }
+ function getCurrentMonthKey() {
+ const now = new Date();
+ return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+ }
 
-    function parseCleanDate(raw) {
-      if (!raw) return null;
-      const str = String(raw).trim();
-      if (!str) return null;
+ function parseCleanDate(raw) {
+ if (!raw) return null;
+ const str = String(raw).trim();
+ if (!str) return null;
 
-      if (str.includes("T")) {
-        const dt = new Date(str);
-        if (!isNaN(dt.getTime())) {
-          return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-        }
-      }
+ if (str.includes("T")) {
+ const dt = new Date(str);
+ if (!isNaN(dt.getTime())) {
+ return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+ }
+ }
 
-      const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m) {
-        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-      }
+ const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if (m) {
+ return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+ }
 
-      const fallback = new Date(str);
-      if (!isNaN(fallback.getTime())) {
-        return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
-      }
-      return null;
-    }
+ const fallback = new Date(str);
+ if (!isNaN(fallback.getTime())) {
+ return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+ }
+ return null;
+ }
 
-    function formatTarikhCantik(raw) {
-      const d = parseCleanDate(raw);
-      if (!d) return "-";
-      return `${d.getDate()} ${BULAN_MY[d.getMonth()]} ${d.getFullYear()}`;
-    }
+ function formatTarikhCantik(raw) {
+ const d = parseCleanDate(raw);
+ if (!d) return "-";
+ return `${d.getDate()} ${BULAN_MY[d.getMonth()]} ${d.getFullYear()}`;
+ }
 
-    function addMonthsLabel(monthsFromNow) {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() + Math.max(0, monthsFromNow));
-      return `${BULAN_MY[d.getMonth()]} ${d.getFullYear()}`;
-    }
+ function addMonthsLabel(monthsFromNow) {
+ const d = new Date();
+ d.setDate(1);
+ d.setMonth(d.getMonth() + Math.max(0, monthsFromNow));
+ return `${BULAN_MY[d.getMonth()]} ${d.getFullYear()}`;
+ }
 
-    function getDateTimestamp(raw) {
-      const d = parseCleanDate(raw);
-      return d ? d.getTime() : Number.MAX_SAFE_INTEGER;
-    }
+ function getDateTimestamp(raw) {
+ const d = parseCleanDate(raw);
+ return d ? d.getTime() : Number.MAX_SAFE_INTEGER;
+ }
 
-    function isNextMonthStatus(statusStr) {
-      const s = String(statusStr || "").trim().toLowerCase();
-      return s === "next month" || s === "bulan depan";
-    }
+ function isNextMonthStatus(statusStr) {
+ const s = String(statusStr || "").trim().toLowerCase();
+ return s === "next month" || s === "bulan depan";
+ }
 
-    /**
-     * Tentukan sama ada hutang sudah dibayar dalam bulan semasa:
-     * 1) Status di Sheet ialah "Sudah Bayar", ATAU
-     * 2) Tarikh_Akhir_Bulanan telah dianjak melepasi bulan semasa (sebab dalam Google Sheet, apabila user klik Tanda Bayar,
-     *    tarikh due date dianjak +1 bulan dan status direset/menunggu kitaran seterusnya), ATAU
-     * 3) Direkodkan dalam paidHistory bulan ini.
-     */
-    function isPaidInCurrentMonth(d) {
-      const statusNorm = String(d.statusBulanIni || "").trim().toLowerCase();
-      if (statusNorm === "sudah bayar") return true;
+ /**
+ * Tentukan sama ada hutang sudah dibayar dalam bulan semasa:
+ * 1) Status di Sheet ialah "Sudah Bayar", ATAU
+ * 2) Tarikh_Akhir_Bulanan telah dianjak melepasi bulan semasa (sebab dalam Google Sheet, apabila user klik Tanda Bayar,
+ * tarikh due date dianjak +1 bulan dan status direset/menunggu kitaran seterusnya), ATAU
+ * 3) Direkodkan dalam paidHistory bulan ini.
+ */
+ function isPaidInCurrentMonth(d) {
+ const statusNorm = String(d.statusBulanIni || "").trim().toLowerCase();
+ if (statusNorm === "sudah bayar") return true;
 
-      const curKey = getCurrentMonthKey();
-      if (state.paidHistory[d.id] === curKey) return true;
+ const curKey = getCurrentMonthKey();
+ if (state.paidHistory[d.id] === curKey) return true;
 
-      // Jika Tarikh_Mula sudah sebelum/dalam bulan semasa, Bulan_Sudah_Bayar > 0,
-      // dan Tarikh_Akhir_Bulanan kini berada selepas bulan semasa, maka bulan ini telah pun dibayar/advance.
-      const today = new Date();
-      const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-      const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      const startDt = parseCleanDate(d.tarikhMula);
-      const dueDt = parseCleanDate(d.tarikhAkhirBulanan);
+ // Jika Tarikh_Mula sudah sebelum/dalam bulan semasa, Bulan_Sudah_Bayar > 0,
+ // dan Tarikh_Akhir_Bulanan kini berada selepas bulan semasa, maka bulan ini telah pun dibayar/advance.
+ const today = new Date();
+ const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+ const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+ const startDt = parseCleanDate(d.tarikhMula);
+ const dueDt = parseCleanDate(d.tarikhAkhirBulanan);
 
-      if (
-        (Number(d.bulanSudahBayar) || 0) > 0 &&
-        startDt && startDt.getTime() <= endOfCurrentMonth.getTime() &&
-        dueDt && dueDt.getTime() > endOfCurrentMonth.getTime()
-      ) {
-        return true;
-      }
+ if (
+ (Number(d.bulanSudahBayar) || 0) > 0 &&
+ startDt && startDt.getTime() <= endOfCurrentMonth.getTime() &&
+ dueDt && dueDt.getTime() > endOfCurrentMonth.getTime()
+ ) {
+ return true;
+ }
 
-      // Untuk hutang berjadual (Jadual_Bulanan), semak jika ada bil bulan semasa yang bertanda Sudah Bayar
-      const hasPaidScheduleThisMonth = state.schedules.some(s => {
-        if (s.idHutang !== d.id) return false;
-        if (String(s.status || "").trim().toLowerCase() !== "sudah bayar") return false;
-        const sDue = parseCleanDate(s.dueDate);
-        return sDue && sDue.getTime() >= startOfCurrentMonth.getTime() && sDue.getTime() <= endOfCurrentMonth.getTime();
-      });
-      if (hasPaidScheduleThisMonth) return true;
+ // Untuk hutang berjadual (Jadual_Bulanan), semak jika ada bil bulan semasa yang bertanda Sudah Bayar
+ const hasPaidScheduleThisMonth = state.schedules.some(s => {
+ if (s.idHutang !== d.id) return false;
+ if (String(s.status || "").trim().toLowerCase() !== "sudah bayar") return false;
+ const sDue = parseCleanDate(s.dueDate);
+ return sDue && sDue.getTime() >= startOfCurrentMonth.getTime() && sDue.getTime() <= endOfCurrentMonth.getTime();
+ });
+ if (hasPaidScheduleThisMonth) return true;
 
-      return false;
-    }
+ return false;
+ }
 
-    /**
-     * Klasifikasi tarikh akhir bayaran berbanding bulan semasa:
-     * - TERTUNGGAK: sebelum hari ini (belum bayar)
-     * - BULAN_INI_DAN_10HB: dari hari ini hingga 10hb bulan berikutnya (persediaan gaji 1hb)
-     * - BULAN_DEPAN: selepas bulan semasa (bulan berikutnya dan ke atas)
-     * - DALAM_3_BULAN: dari awal bulan semasa hingga akhir 3 bulan ke hadapan
-     */
-    function getDateWindowFlags(dueRaw) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+ /**
+ * Klasifikasi tarikh akhir bayaran berbanding bulan semasa:
+ * - TERTUNGGAK: sebelum hari ini (belum bayar)
+ * - BULAN_INI_DAN_10HB: dari hari ini hingga 10hb bulan berikutnya (persediaan gaji 1hb)
+ * - BULAN_DEPAN: selepas bulan semasa (bulan berikutnya dan ke atas)
+ * - DALAM_3_BULAN: dari awal bulan semasa hingga akhir 3 bulan ke hadapan
+ */
+ function getDateWindowFlags(dueRaw) {
+ const today = new Date();
+ today.setHours(0, 0, 0, 0);
 
-      const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-      const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      const tenthOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 10);
-      const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-      const endOfThreeMonths = new Date(today.getFullYear(), today.getMonth() + 3, 0);
+ const startOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+ const endOfCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+ const tenthOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 10);
+ const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+ const endOfThreeMonths = new Date(today.getFullYear(), today.getMonth() + 3, 0);
 
-      const dueDate = parseCleanDate(dueRaw);
-      if (!dueDate) {
-        return {
-          isOverdue: false,
-          isUpTo10thNextMonth: true,
-          isNextMonth: false,
-          isWithin3Months: true
-        };
-      }
+ const dueDate = parseCleanDate(dueRaw);
+ if (!dueDate) {
+ return {
+ isOverdue: false,
+ isUpTo10thNextMonth: true,
+ isNextMonth: false,
+ isWithin3Months: true
+ };
+ }
 
-      const ts = dueDate.getTime();
-      return {
-        isOverdue: ts < today.getTime(),
-        isUpTo10thNextMonth: ts <= tenthOfNextMonth.getTime(),
-        isNextMonth: ts > endOfCurrentMonth.getTime() && ts <= endOfNextMonth.getTime(),
-        isBeyondCurrentMonth: ts > endOfCurrentMonth.getTime(),
-        isWithin3Months: ts <= endOfThreeMonths.getTime(),
-        isInCurrentMonth: ts >= startOfCurrentMonth.getTime() && ts <= endOfCurrentMonth.getTime()
-      };
-    }
+ const ts = dueDate.getTime();
+ return {
+ isOverdue: ts < today.getTime(),
+ isUpTo10thNextMonth: ts <= tenthOfNextMonth.getTime(),
+ isNextMonth: ts > endOfCurrentMonth.getTime() && ts <= endOfNextMonth.getTime(),
+ isBeyondCurrentMonth: ts > endOfCurrentMonth.getTime(),
+ isWithin3Months: ts <= endOfThreeMonths.getTime(),
+ isInCurrentMonth: ts >= startOfCurrentMonth.getTime() && ts <= endOfCurrentMonth.getTime()
+ };
+ }
 
-    function switchMainTab(tab) {
+ function switchMainTab(tab) {
       state.activeTab = tab;
       document.getElementById("view-senarai").classList.toggle("hidden", tab !== "senarai");
       document.getElementById("view-strategi").classList.toggle("hidden", tab !== "strategi");
+      document.getElementById("view-kutipan").classList.toggle("hidden", tab !== "kutipan");
 
       document.getElementById("nav-senarai").className = tab === "senarai"
-        ? "flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-slate-900 text-white font-bold text-xs transition"
-        : "flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition";
+        ? "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-900 text-white font-bold text-[11px] transition"
+        : "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition";
 
       document.getElementById("nav-strategi").className = tab === "strategi"
-        ? "flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-indigo-600 text-white font-bold text-xs transition"
-        : "flex flex-col items-center justify-center py-2 px-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition";
+        ? "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-indigo-600 text-white font-bold text-[11px] transition"
+        : "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition";
+
+      document.getElementById("nav-kutipan").className = tab === "kutipan"
+        ? "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[11px] transition"
+        : "flex flex-col items-center justify-center py-2 px-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition";
 
       if (tab === "strategi") {
         renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+      } else if (tab === "kutipan") {
+        renderKutipanView();
       }
     }
 
     function toggleBreakdownPanel() {
-      state.showBreakdown = !state.showBreakdown;
-      localStorage.setItem(STORAGE_KEY_SHOW_BREAKDOWN, String(state.showBreakdown));
-      renderCategoryBreakdown();
+ state.showBreakdown = !state.showBreakdown;
+ localStorage.setItem(STORAGE_KEY_SHOW_BREAKDOWN, String(state.showBreakdown));
+ renderCategoryBreakdown();
+ }
+
+ function renderCategoryBreakdown() {
+ const barsEl = document.getElementById("categoryBreakdownBars");
+ const btnEl = document.getElementById("btnToggleBreakdown");
+ if (!barsEl || !btnEl) return;
+
+ if (!state.showBreakdown) {
+ barsEl.classList.add("hidden");
+ btnEl.textContent = "Papar";
+ return;
+ }
+
+ barsEl.classList.remove("hidden");
+ btnEl.textContent = "Sembunyi";
+
+ const totals = new Map();
+ let grandTotal = 0;
+ state.debts.forEach(d => {
+ const bal = Number(d.bakiKeseluruhan) || 0;
+ if (bal <= 0) return;
+ const cat = d.kategori || "Umum";
+ totals.set(cat, (totals.get(cat) || 0) + bal);
+ grandTotal += bal;
+ });
+
+ const sortedCats = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+ if (!sortedCats.length || grandTotal <= 0) {
+ barsEl.innerHTML = `<p class="text-xs text-slate-400">Tiada baki hutang aktif untuk dipaparkan.</p>`;
+ return;
+ }
+
+ barsEl.innerHTML = sortedCats.map(([cat, amt]) => {
+ const pct = Math.max(2, Math.round((amt / grandTotal) * 100));
+ return `
+ <div class="space-y-1">
+ <div class="flex items-center justify-between text-xs">
+ <button type="button" onclick="selectCategoryFromBreakdown('${cat}')" class="font-bold text-slate-700 hover:text-indigo-600 text-left">
+ ${cat}
+ </button>
+ <span class="font-extrabold text-slate-900">${fmtRM(amt)} <span class="text-[11px] font-semibold text-slate-400">(${pct}%)</span></span>
+ </div>
+ <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+ <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
+ </div>
+ </div>
+ `;
+ }).join("");
+ }
+
+ function selectCategoryFromBreakdown(cat) {
+ const sel = document.getElementById("categoryFilter");
+ if (!sel) return;
+ sel.value = sel.value === cat ? "ALL" : cat;
+ renderDebts();
+ }
+
+ function showAlert(msg, type = "info") {
+ const box = document.getElementById("alertBox");
+ const styles = {
+ success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+ error: "bg-rose-50 text-rose-800 border-rose-200",
+ info: "bg-sky-50 text-sky-800 border-sky-200"
+ };
+ box.className = `rounded-2xl px-4 py-3 text-xs font-medium border ${styles[type] || styles.info}`;
+ box.textContent = msg;
+ box.classList.remove("hidden");
+ }
+
+ function hideAlert() {
+ document.getElementById("alertBox").classList.add("hidden");
+ }
+
+ function showJadualAlert(msg, type = "success") {
+ const box = document.getElementById("jadualModalAlert");
+ if (!box) return;
+ const styles = {
+ success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+ error: "bg-rose-50 text-rose-800 border-rose-200",
+ info: "bg-sky-50 text-sky-800 border-sky-200"
+ };
+ box.className = `rounded-xl px-3 py-2 text-xs font-semibold border ${styles[type] || styles.info}`;
+ box.textContent = msg;
+ box.classList.remove("hidden");
+ }
+
+ function hideJadualAlert() {
+ const box = document.getElementById("jadualModalAlert");
+ if (box) box.classList.add("hidden");
+ }
+
+ async function loadData(showToast = false) {
+ const btn = document.getElementById("btnRefresh");
+ btn.textContent = "&#8987;...";
+ try {
+ const res = await fetch(API_URL, { cache: "no-store" });
+ const data = await res.json();
+ if (data.status !== "success") throw new Error(data.message || "Gagal membaca data.");
+
+ state.debts = data.senaraiHutang || [];
+ state.schedules = data.jadualBulanan || [];
+        state.kutipanRakan = data.kutipanRakan || [];
+
+ syncCustomOrderList();
+ populateCategories();
+ updateKPIs();
+ renderCategoryBreakdown();
+ renderDebts();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+
+ const jModal = document.getElementById("jadualModal");
+ if (jModal && !jModal.classList.contains("hidden")) {
+ renderJadualList();
+ }
+
+ const now = new Date();
+ document.getElementById("lastSyncText").textContent =
+ "Dikemaskini: " + now.toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" });
+
+ if (showToast) showAlert("Data berjaya diselaraskan dengan Google Sheet.", "success");
+ else hideAlert();
+ } catch (err) {
+ showAlert("Ralat sambungan API: " + err.message, "error");
+ } finally {
+ document.getElementById("loadingBox").classList.add("hidden");
+ btn.innerHTML = "&#8635; Sync";
+ }
+ }
+
+ function syncCustomOrderList() {
+ const active = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
+ const activeIds = active.map(d => d.id);
+
+ let ordered = state.customOrderIds.filter(id => activeIds.includes(id));
+
+ const missing = active
+ .filter(d => !ordered.includes(d.id))
+ .sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan)
+ .map(d => d.id);
+
+ state.customOrderIds = [...ordered, ...missing];
+ saveCustomPrefs();
+ }
+
+ function populateCategories() {
+ const select = document.getElementById("categoryFilter");
+ const current = select.value;
+ const cats = [...new Set(state.debts.map(d => d.kategori).filter(Boolean))];
+ select.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+ cats.map(c => `<option value="${c}">${c}</option>`).join("");
+ if (cats.includes(current)) select.value = current;
+ }
+
+ function updateKPIs() {
+ const aktif = state.debts.filter(d => d.bakiBulan > 0 || d.bakiKeseluruhan > 0);
+ const totalKomitmen = aktif.reduce((sum, d) => sum + d.ansuranBulanan, 0);
+
+ // KPI "Perlu Bayar (Hingga 10hb)" selaras dengan tab "Belum Bayar"
+ const belumBayarList = aktif.filter(d => {
+ const paidNow = isPaidInCurrentMonth(d);
+ const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+ return !paidNow && flags.isUpTo10thNextMonth;
+ });
+
+ const tertunggakList = aktif.filter(d => {
+ const paidNow = isPaidInCurrentMonth(d);
+ const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+ return !paidNow && flags.isOverdue;
+ });
+
+ const totalBelumBayar = belumBayarList.reduce((sum, d) => sum + d.ansuranBulanan, 0);
+ const totalBakiSemua = aktif.reduce((sum, d) => sum + d.bakiKeseluruhan, 0);
+
+ let maxTs = 0;
+ let maxRaw = null;
+ aktif.forEach(d => {
+ const ts = getDateTimestamp(d.tarikhTamat);
+ if (ts !== Number.MAX_SAFE_INTEGER && ts > maxTs) {
+ maxTs = ts;
+ maxRaw = d.tarikhTamat;
+ }
+ });
+
+ document.getElementById("kpiKomitmen").textContent = fmtRM(totalKomitmen);
+ document.getElementById("kpiBilAktif").textContent = `${aktif.length} akaun aktif`;
+ document.getElementById("kpiBelumBayar").textContent = fmtRM(totalBelumBayar);
+
+ if (tertunggakList.length > 0) {
+ document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil (${tertunggakList.length} tertunggak!)`;
+ } else {
+ document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil perlu sedia`;
+ }
+
+ document.getElementById("kpiBakiSemua").textContent = fmtRM(totalBakiSemua);
+ document.getElementById("kpiTarikhTamat").textContent = maxRaw ? formatTarikhCantik(maxRaw) : "-";
+
+ const tertunggakBtn = document.getElementById("filter-Tertunggak");
+ if (tertunggakBtn) {
+ tertunggakBtn.innerHTML = tertunggakList.length > 0
+ ? `&#9888;&#65039; Tertunggak (${tertunggakList.length})`
+ : `&#9888;&#65039; Tertunggak`;
+ }
+ }
+
+ function setStatusFilter(status) {
+ state.statusFilter = status;
+ document.querySelectorAll(".filter-btn").forEach(btn => {
+ btn.className = "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
+ });
+ const activeBtn = document.getElementById("filter-" + status);
+ if (activeBtn) {
+ activeBtn.className = status === "Tertunggak"
+ ? "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 text-white whitespace-nowrap"
+ : "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+ }
+
+ const hintEl = document.getElementById("filterHintText");
+ if (hintEl) {
+ const hints = {
+ "Belum Bayar": "Memaparkan komitmen bulan semasa & sehingga 10hb bulan berikutnya (persediaan gaji 1hb).",
+ "Tertunggak": "Memaparkan komitmen yang sudah melepasi tarikh akhir dan belum dijelaskan.",
+ "ALL": "Memaparkan semua hutang (sudah bayar & belum bayar) dalam tempoh 3 bulan.",
+ "Next Month": "Memaparkan komitmen yang dijadualkan untuk bulan hadapan.",
+ "Sudah Bayar": "Memaparkan hutang yang telah dijelaskan bagi kitaran bulan terkini."
+ };
+ hintEl.textContent = hints[status] || "";
+ }
+
+ renderDebts();
+ }
+
+ function renderDueDateBox(dueRaw, paidThisMonth, flags) {
+ const tarikhLabel = formatTarikhCantik(dueRaw);
+ const dueDate = parseCleanDate(dueRaw);
+
+ if (paidThisMonth) {
+ return `
+ <div class="rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+ <div>
+ <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Selesai Bulan Terkini</p>
+ <p class="text-sm font-extrabold text-emerald-800">&#10003; Sudah Bayar</p>
+ </div>
+ <span class="text-xs font-semibold text-emerald-700">Bil Seterusnya: ${tarikhLabel}</span>
+ </div>
+ `;
+ }
+
+ if (!dueDate) {
+ return `
+ <div class="rounded-xl px-3 py-2 bg-slate-100 border border-slate-200">
+ <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tarikh Akhir Bayaran</p>
+ <p class="text-sm font-extrabold text-slate-700">Tiada Tarikh Ditetapkan</p>
+ </div>
+ `;
+ }
+
+ const today = new Date();
+ today.setHours(0, 0, 0, 0);
+ const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+
+ let boxStyle = "bg-slate-50 border-slate-200 text-slate-800";
+ let badgeStyle = "bg-slate-200 text-slate-700";
+ let labelHeader = "Komitmen Bulan Ini &bull; Tarikh Akhir";
+ let statusText = `${diffDays} hari lagi`;
+
+ if (diffDays < 0) {
+ boxStyle = "bg-rose-100/80 border-rose-400 text-rose-950";
+ badgeStyle = "bg-rose-700 text-white";
+ labelHeader = "&#9888;&#65039; TERTUNGGAK BULAN LEPAS";
+ statusText = `Lewat ${Math.abs(diffDays)} hari!`;
+ } else if (diffDays === 0) {
+ boxStyle = "bg-rose-50 border-rose-300 text-rose-900";
+ badgeStyle = "bg-rose-600 text-white";
+ labelHeader = "Bayaran Bulan Ini &bull; Jatuh Tempo";
+ statusText = "HARI INI!";
+ } else if (diffDays === 1) {
+ boxStyle = "bg-rose-50 border-rose-300 text-rose-900";
+ badgeStyle = "bg-rose-600 text-white";
+ labelHeader = "Bayaran Bulan Ini &bull; Peringatan";
+ statusText = "ESOK (1 hari lagi)";
+ } else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) {
+ boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
+ badgeStyle = "bg-amber-600 text-white";
+ labelHeader = "Sedia Awal (1hb&ndash;10hb Bulan Depan)";
+ statusText = `${diffDays} hari lagi`;
+ } else if (flags.isBeyondCurrentMonth) {
+ boxStyle = "bg-sky-50 border-sky-200 text-sky-950";
+ badgeStyle = "bg-sky-600 text-white";
+ labelHeader = "Komitmen Bulan Depan &bull; Tarikh Akhir";
+ statusText = `${diffDays} hari lagi`;
+ } else if (diffDays <= 5) {
+ boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
+ badgeStyle = "bg-amber-500 text-white";
+ labelHeader = "Bayaran Bulan Ini &bull; Tarikh Akhir";
+ statusText = `${diffDays} hari lagi`;
+ }
+
+ return `
+ <div class="rounded-xl px-3.5 py-2.5 border ${boxStyle} flex items-center justify-between gap-2">
+ <div>
+ <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">${labelHeader}</p>
+ <p class="text-base font-extrabold tracking-tight mt-0.5">&#128197; ${tarikhLabel}</p>
+ </div>
+ <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg whitespace-nowrap ${badgeStyle}">
+ ${statusText}
+ </span>
+ </div>
+ `;
+ }
+
+ function renderDebts() {
+ const container = document.getElementById("debtList");
+ const cat = document.getElementById("categoryFilter").value;
+ const sortBy = document.getElementById("sortSelect").value;
+
+ let list = state.debts.filter(d => {
+ const paidNow = isPaidInCurrentMonth(d);
+ const statusNextMonth = isNextMonthStatus(d.statusBulanIni);
+ const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+
+ // 1. Belum Bayar: Bulan terkini + sehingga 10hb bulan berikutnya (kecuali yang sudah dibayar bulan ini)
+ if (state.statusFilter === "Belum Bayar") {
+ if (paidNow) return false;
+ if (!flags.isUpTo10thNextMonth) return false;
+ }
+ // Tertunggak: Belum bayar & tarikh sudah lepas hari ini
+ else if (state.statusFilter === "Tertunggak") {
+ if (paidNow || !flags.isOverdue) return false;
+ }
+ // 2. Semua: Semua hutang (sudah bayar atau belum) terhad kepada 3 bulan
+ else if (state.statusFilter === "ALL") {
+ if (!paidNow && !flags.isWithin3Months) return false;
+ }
+ // 3. Bulan Depan: Hutang untuk bulan hadapan
+ else if (state.statusFilter === "Next Month") {
+ if (!statusNextMonth && !flags.isNextMonth) return false;
+ }
+ // 4. Sudah Bayar: Hutang yang sudah dibayar bulan terkini
+ else if (state.statusFilter === "Sudah Bayar") {
+ if (!paidNow) return false;
+ }
+
+ if (cat !== "ALL" && d.kategori !== cat) return false;
+ return true;
+ });
+
+ if (sortBy === "snowball") {
+ list.sort((a, b) => a.bakiBulan - b.bakiBulan || a.bakiKeseluruhan - b.bakiKeseluruhan);
+ } else if (sortBy === "avalanche") {
+ list.sort((a, b) => b.ansuranBulanan - a.ansuranBulanan);
+ } else {
+ list.sort((a, b) => getDateTimestamp(a.tarikhAkhirBulanan) - getDateTimestamp(b.tarikhAkhirBulanan));
+ }
+
+ if (!list.length) {
+ container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod hutang dalam paparan ini.</div>`;
+ return;
+ }
+
+ container.innerHTML = list.map(d => {
+ const totalBln = d.jumlahBulan || 1;
+ const paidBln = Math.min(totalBln, d.bulanSudahBayar || 0);
+ const pct = Math.min(100, Math.round((paidBln / totalBln) * 100));
+ const paidNow = isPaidInCurrentMonth(d);
+ const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
+ const hasSchedule = state.schedules.some(s => s.idHutang === d.id);
+
+ let cardBorder = "border-slate-200";
+ if (paidNow) cardBorder = "border-emerald-200";
+ else if (flags.isOverdue) cardBorder = "border-rose-400 ring-1 ring-rose-200";
+ else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) cardBorder = "border-amber-300";
+ else if (flags.isBeyondCurrentMonth) cardBorder = "border-sky-200";
+
+ return `
+ <div class="bg-white rounded-2xl p-4 card-shadow border ${cardBorder} space-y-3">
+ <div class="flex items-start justify-between gap-2">
+ <div>
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${d.id}</span>
+ <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${d.kategori || 'Umum'}</span>
+ ${paidNow ? `<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">&#10003; Selesai Bulan Ini</span>` : ''}
+ ${!paidNow && flags.isOverdue ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
+ ${!paidNow && !flags.isOverdue && flags.isInCurrentMonth ? `<span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
+ ${!paidNow && flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">Awal Bulan Depan (1&ndash;10hb)</span>` : ''}
+ ${!paidNow && flags.isBeyondCurrentMonth && !flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
+ ${hasSchedule ? `<span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">Berjadual</span>` : ''}
+ </div>
+ <h2 class="text-base font-extrabold text-slate-900 mt-1">${d.nama}</h2>
+ </div>
+ <div class="text-right shrink-0">
+ <p class="text-base font-extrabold text-slate-900">${fmtRM(d.ansuranBulanan)}</p>
+ <p class="text-[11px] font-medium text-slate-500">Baki: ${fmtRM(d.bakiKeseluruhan)}</p>
+ </div>
+ </div>
+
+ ${renderDueDateBox(d.tarikhAkhirBulanan, paidNow, flags)}
+
+ <div class="space-y-1">
+ <div class="flex justify-between text-[11px] text-slate-500">
+ <span>Selesai: <b>${paidBln}/${totalBln} bulan</b> (Baki ${d.bakiBulan} bln)</span>
+ <span class="font-bold text-slate-700">${pct}%</span>
+ </div>
+ <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+ <div class="h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-600'} rounded-full transition-all" style="width:${pct}%"></div>
+ </div>
+ </div>
+
+ <div class="flex items-center justify-end gap-2 pt-1">
+ ${hasSchedule ? `
+ <button onclick="openJadualModal('${d.id}')" class="text-xs font-bold px-3 py-2 rounded-xl bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100">
+ Jadual (${state.schedules.filter(s => s.idHutang === d.id && s.status === 'Belum Bayar').length})
+ </button>
+ ` : ''}
+ <button onclick="openPayModal('${d.id}')" class="text-xs font-bold px-4 py-2 rounded-xl ${paidNow ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'}">
+ ${paidNow ? '+ Bayar Advance' : '&#10003; Tanda Bayar / Advance'}
+ </button>
+ </div>
+ </div>
+ `;
+ }).join("");
+ }
+
+ function setStrategyMode(mode) {
+ state.strategyMode = mode;
+ const modes = ["snowball", "avalanche", "custom"];
+ modes.forEach(m => {
+ const btn = document.getElementById("stratBtn-" + m);
+ if (!btn) return;
+ btn.className = m === mode
+ ? "p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition"
+ : "p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition";
+ });
+
+ document.getElementById("customControlsBox").classList.toggle("hidden", mode !== "custom");
+ if (mode === "custom") {
+ syncCustomOrderList();
+ }
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function jumpCustomToTop(id) {
+ const idx = state.customOrderIds.indexOf(id);
+ if (idx <= 0) return;
+ const arr = [...state.customOrderIds];
+ const [moved] = arr.splice(idx, 1);
+ arr.unshift(moved);
+ state.customOrderIds = arr;
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function setCustomRankDirect(id, targetRank1Based) {
+ const activeIds = state.customOrderIds.filter(x => !state.excludedIds.includes(x));
+ const curPos = activeIds.indexOf(id);
+ if (curPos === -1) return;
+
+ const clampedTarget = Math.max(0, Math.min(activeIds.length - 1, Number(targetRank1Based) - 1));
+ activeIds.splice(curPos, 1);
+ activeIds.splice(clampedTarget, 0, id);
+
+ const excludedOrdered = state.customOrderIds.filter(x => state.excludedIds.includes(x));
+ state.customOrderIds = [...activeIds, ...excludedOrdered];
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function moveCustomItem(id, direction) {
+ const idx = state.customOrderIds.indexOf(id);
+ if (idx === -1) return;
+ const newIdx = idx + direction;
+ if (newIdx < 0 || newIdx >= state.customOrderIds.length) return;
+
+ const arr = [...state.customOrderIds];
+ const [moved] = arr.splice(idx, 1);
+ arr.splice(newIdx, 0, moved);
+ state.customOrderIds = arr;
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function toggleCustomInclude(id) {
+ if (state.excludedIds.includes(id)) {
+ state.excludedIds = state.excludedIds.filter(x => x !== id);
+ } else {
+ state.excludedIds = [...state.excludedIds, id];
+ }
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function selectAllCustomDebts() {
+ state.excludedIds = [];
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function clearAllCustomDebts() {
+ const activeIds = state.debts
+ .filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0)
+ .map(d => d.id);
+ state.excludedIds = [...activeIds];
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function resetCustomOrderFromSnowball() {
+ const active = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
+ state.customOrderIds = [...active]
+ .sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan)
+ .map(d => d.id);
+ state.excludedIds = [];
+ saveCustomPrefs();
+ renderStrategyView();
+        populateKutipanFilters();
+        renderKutipanView();
+ }
+
+ function renderStrategyView() {
+ const extraMonthly = Number(document.getElementById("extraBudgetSlider").value) || 0;
+ document.getElementById("extraBudgetLabel").textContent = `RM ${extraMonthly.toLocaleString("en-MY")} / bln`;
+
+ const activeDebts = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
+ if (!activeDebts.length) {
+ document.getElementById("stratCountLabel").textContent = "0 akaun aktif";
+ document.getElementById("stratNormalMonths").textContent = "0 bulan";
+ document.getElementById("stratNewMonths").textContent = "0 bulan";
+ document.getElementById("stratSavedBadge").textContent = "Tiada baki hutang aktif!";
+ document.getElementById("stratFocusTitle").textContent = "Tahniah! Semua hutang telah selesai.";
+ document.getElementById("stratFocusDesc").textContent = "Tiada baki pinjaman aktif direkodkan dalam sistem.";
+ document.getElementById("stratOrderList").innerHTML = "";
+ document.getElementById("excludedQuickBar").classList.add("hidden");
+ return;
+ }
+
+ let displaySorted = [];
+ if (state.strategyMode === "snowball") {
+ displaySorted = [...activeDebts].sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan);
+ document.getElementById("excludedQuickBar").classList.add("hidden");
+ } else if (state.strategyMode === "avalanche") {
+ displaySorted = [...activeDebts].sort((a, b) => b.ansuranBulanan - a.ansuranBulanan || b.bakiKeseluruhan - a.bakiKeseluruhan);
+ document.getElementById("excludedQuickBar").classList.add("hidden");
+ } else {
+ const mapById = new Map(activeDebts.map(d => [d.id, d]));
+ let orderedAll = state.customOrderIds.map(id => mapById.get(id)).filter(Boolean);
+ activeDebts.forEach(d => {
+ if (!orderedAll.some(x => x.id === d.id)) orderedAll.push(d);
+ });
+
+ const includedOnly = orderedAll.filter(d => !state.excludedIds.includes(d.id));
+ const excludedOnly = orderedAll.filter(d => state.excludedIds.includes(d.id));
+ displaySorted = [...includedOnly, ...excludedOnly];
+
+ const exBar = document.getElementById("excludedQuickBar");
+ const exChips = document.getElementById("excludedChipsContainer");
+ if (excludedOnly.length > 0) {
+ exBar.classList.remove("hidden");
+ exChips.innerHTML = excludedOnly.map(ex => `
+ <button type="button" onclick="toggleCustomInclude('${ex.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-300 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 transition">
+ + ${ex.nama} (${fmtRM(ex.bakiKeseluruhan)})
+ </button>
+ `).join("");
+ } else {
+ exBar.classList.add("hidden");
+ }
+ }
+
+ const includedDebts = state.strategyMode === "custom"
+ ? displaySorted.filter(d => !state.excludedIds.includes(d.id))
+ : displaySorted;
+
+ document.getElementById("stratCountLabel").textContent = state.strategyMode === "custom"
+ ? `${includedDebts.length}/${displaySorted.length} dipilih dalam pelan`
+ : `${displaySorted.length} akaun aktif`;
+
+ if (!includedDebts.length) {
+ document.getElementById("stratNormalMonths").textContent = "0 bulan";
+ document.getElementById("stratNormalDate").textContent = "Pilih sekurang-kurangnya 1 hutang";
+ document.getElementById("stratNewMonths").textContent = "0 bulan";
+ document.getElementById("stratSavedBadge").textContent = "Klik + pada cip di atas atau &#10003; Masuk Pelan";
+ document.getElementById("stratFocusTitle").textContent = "Tiada hutang dipilih dalam pelan";
+ document.getElementById("stratFocusDesc").textContent = "Pilih satu atau lebih hutang untuk mengira pelan langsai &amp; rollover.";
+ }
+
+ const normalMaxMonths = includedDebts.length ? Math.max(...includedDebts.map(d => d.bakiBulan)) : 0;
+
+ const simItems = includedDebts.map(d => ({
+ id: d.id,
+ nama: d.nama,
+ minPay: d.ansuranBulanan,
+ remBalance: d.bakiKeseluruhan,
+ origMonths: d.bakiBulan,
+ paidOffMonth: null
+ }));
+
+ let month = 0;
+ const MAX_SIM_MONTHS = 180;
+ while (simItems.some(x => x.remBalance > 0.01) && month < MAX_SIM_MONTHS) {
+ month++;
+ let availablePool = simItems.reduce((sum, x) => sum + x.minPay, 0) + extraMonthly;
+
+ simItems.forEach(item => {
+ if (item.remBalance <= 0.01) return;
+ const pay = Math.min(item.remBalance, item.minPay);
+ item.remBalance -= pay;
+ availablePool -= pay;
+ if (item.remBalance <= 0.01 && item.paidOffMonth === null) {
+ item.paidOffMonth = month;
+ }
+ });
+
+ for (let i = 0; i < simItems.length; i++) {
+ if (availablePool <= 0.01) break;
+ const target = simItems[i];
+ if (target.remBalance <= 0.01) continue;
+ const extraPay = Math.min(target.remBalance, availablePool);
+ target.remBalance -= extraPay;
+ availablePool -= extraPay;
+ if (target.remBalance <= 0.01 && target.paidOffMonth === null) {
+ target.paidOffMonth = month;
+ }
+ }
+ }
+
+ const simMap = new Map(simItems.map(s => [s.id, s]));
+
+ if (includedDebts.length) {
+ const newMaxMonths = month;
+ const savedMonths = Math.max(0, normalMaxMonths - newMaxMonths);
+
+ document.getElementById("stratNormalMonths").textContent = `${normalMaxMonths} bulan`;
+ document.getElementById("stratNormalDate").textContent = `Anggaran tamat: ${addMonthsLabel(normalMaxMonths)}`;
+ document.getElementById("stratNewMonths").textContent = `${newMaxMonths} bulan`;
+ document.getElementById("stratSavedBadge").innerHTML = savedMonths > 0
+ ? `&#9889; Jimat ${savedMonths} bulan (${addMonthsLabel(newMaxMonths)})`
+ : `Tamat sekitar ${addMonthsLabel(newMaxMonths)}`;
+
+ const topTarget = includedDebts[0];
+ const topSim = simMap.get(topTarget.id);
+ document.getElementById("stratFocusTitle").textContent = `1. ${topTarget.nama} (${topTarget.id})`;
+ document.getElementById("stratFocusDesc").innerHTML =
+ `Baki <b>${fmtRM(topTarget.bakiKeseluruhan)}</b> (${topTarget.bakiBulan} bln). ` +
+ `Dijangka selesai dalam <b>${topSim.paidOffMonth || topTarget.bakiBulan} bulan</b> (${addMonthsLabel(topSim.paidOffMonth || topTarget.bakiBulan)}). ` +
+ (includedDebts.length > 1
+ ? `Selepas selesai, <b>${fmtRM(topTarget.ansuranBulanan)}/bln</b> akan digabungkan ke sasaran #2 (${includedDebts[1].nama}).`
+ : `Fokus utama untuk menamatkan komitmen ini lebih awal.`);
+ }
+
+ let cumulativeRollover = extraMonthly;
+ let priorityCounter = 0;
+ const totalIncluded = includedDebts.length;
+
+ document.getElementById("stratOrderList").innerHTML = displaySorted.map((d, idx) => {
+ const isCustom = state.strategyMode === "custom";
+ const isExcluded = isCustom && state.excludedIds.includes(d.id);
+
+ if (!isExcluded) priorityCounter++;
+ const rankNum = priorityCounter;
+
+ const sim = simMap.get(d.id);
+ const estMonths = sim ? (sim.paidOffMonth || d.bakiBulan) : d.bakiBulan;
+ const jimatItem = sim ? Math.max(0, d.bakiBulan - estMonths) : 0;
+
+ const rolloverIncoming = !isExcluded ? cumulativeRollover : 0;
+ if (!isExcluded) cumulativeRollover += d.ansuranBulanan;
+
+ const isFirstIncluded = !isExcluded && rankNum === 1;
+
+ const rankOptions = Array.from({ length: totalIncluded }, (_, k) => k + 1)
+ .map(n => `<option value="${n}" ${n === rankNum ? "selected" : ""}>#${n}</option>`)
+ .join("");
+
+ return `
+ <div class="bg-white rounded-2xl p-4 card-shadow border ${isExcluded ? 'border-slate-200 opacity-55 bg-slate-50' : isFirstIncluded ? 'border-indigo-400 ring-1 ring-indigo-200' : 'border-slate-200'} space-y-2.5">
+ <div class="flex items-start justify-between gap-2">
+ <div class="flex items-start gap-2.5">
+ <div class="w-7 h-7 rounded-xl ${isExcluded ? 'bg-slate-200 text-slate-500' : isFirstIncluded ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+ ${isExcluded ? '&mdash;' : '#' + rankNum}
+ </div>
+ <div>
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${d.id}</span>
+ <span class="text-[11px] font-semibold text-slate-500">${d.kategori || 'Umum'}</span>
+ ${isFirstIncluded ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded">FOKUS UTAMA</span>` : ''}
+ ${isExcluded ? `<span class="text-[10px] font-bold bg-slate-200 text-slate-600 px-2 py-0.5 rounded">Dikecualikan</span>` : ''}
+ </div>
+ <h4 class="text-sm font-extrabold text-slate-900 mt-1">${d.nama}</h4>
+ </div>
+ </div>
+ <div class="text-right shrink-0">
+ <p class="text-sm font-extrabold text-slate-900">${fmtRM(d.bakiKeseluruhan)}</p>
+ <p class="text-[11px] text-slate-500">Ansuran: ${fmtRM(d.ansuranBulanan)}/bln</p>
+ </div>
+ </div>
+
+ ${!isExcluded ? `
+ <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80 flex items-center justify-between text-xs">
+ <div>
+ <span class="text-slate-500">Anggaran Selesai:</span>
+ <strong class="text-slate-900 ml-1">${estMonths} bulan (${addMonthsLabel(estMonths)})</strong>
+ </div>
+ ${jimatItem > 0
+ ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">Jimat ${jimatItem} bln</span>`
+ : `<span class="text-[11px] font-medium text-slate-500">Asal: ${d.bakiBulan} bln</span>`
+ }
+ </div>
+ ` : ''}
+
+ ${!isExcluded && rankNum > 1 && rolloverIncoming > 0 ? `
+ <p class="text-[11px] text-indigo-700 font-medium">
+ &#128161; Menerima tambahan rollover <b>+${fmtRM(rolloverIncoming)}/bln</b> selepas sasaran #1&ndash;#${rankNum - 1} selesai.
+ </p>
+ ` : ''}
+
+ ${isCustom ? `
+ <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 flex-wrap">
+ <button type="button" onclick="toggleCustomInclude('${d.id}')" class="text-xs font-bold px-3 py-1.5 rounded-xl border transition ${isExcluded ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+ ${isExcluded ? '+ Masukkan Pelan' : '&#10003; Masuk Pelan'}
+ </button>
+
+ ${!isExcluded ? `
+ <div class="flex items-center gap-1.5">
+ <select aria-label="Pilih urutan" onchange="setCustomRankDirect('${d.id}', this.value)" class="text-xs font-extrabold bg-slate-100 border border-slate-300 rounded-xl px-2 py-1.5 text-slate-800">
+ ${rankOptions}
+ </select>
+ ${rankNum > 1 ? `
+ <button type="button" onclick="jumpCustomToTop('${d.id}')" title="Terus ke #1" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+ &#9193; #1
+ </button>
+ ` : ''}
+ <button type="button" onclick="moveCustomItem('${d.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">
+ &#9650;
+ </button>
+ <button type="button" onclick="moveCustomItem('${d.id}', 1)" ${idx === includedDebts.length - 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">
+ &#9660;
+ </button>
+ </div>
+ ` : ''}
+ </div>
+ ` : ''}
+ </div>
+ `;
+ }).join("");
+ }
+
+ function openPayModal(id) {
+ const item = state.debts.find(d => d.id === id);
+ if (!item) return;
+ state.activePayItem = item;
+
+ document.getElementById("payModalId").textContent = item.id;
+ document.getElementById("payModalTitle").textContent = item.nama;
+ document.getElementById("payModalAmount").textContent = fmtRM(item.ansuranBulanan);
+ document.getElementById("payModalDue").textContent = formatTarikhCantik(item.tarikhAkhirBulanan);
+ document.getElementById("payModalRemMonths").textContent = `${item.bakiBulan} bulan`;
+
+ setAdvanceMonths(1);
+ document.getElementById("payModal").classList.remove("hidden");
+ document.getElementById("payModal").classList.add("flex");
+ }
+
+ function closePayModal() {
+ document.getElementById("payModal").classList.add("hidden");
+ document.getElementById("payModal").classList.remove("flex");
+ state.activePayItem = null;
+ }
+
+ function setAdvanceMonths(n) {
+ document.getElementById("advanceMonthsInput").value = n;
+ document.querySelectorAll(".adv-preset").forEach(btn => {
+ const isMatch = btn.textContent.startsWith(n + " ");
+ btn.className = isMatch
+ ? "adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900"
+ : "adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200";
+ });
+ updatePayEstimate();
+ }
+
+ function updatePayEstimate() {
+ if (!state.activePayItem) return;
+ const n = Math.max(1, Number(document.getElementById("advanceMonthsInput").value) || 1);
+ const est = state.activePayItem.ansuranBulanan * n;
+ document.getElementById("payEstimateText").textContent =
+ n === 1
+ ? `Rekod bayaran 1 bulan (${fmtRM(est)}) dan tandakan Sudah Bayar.`
+ : `Bayaran Advance ${n} bulan (anggaran ${fmtRM(est)}) &mdash; mengurangkan ${n} bulan baki.`;
+ }
+
+ async function submitPayment() {
+ if (!state.activePayItem) return;
+ const paidId = state.activePayItem.id;
+ const n = Math.max(1, Number(document.getElementById("advanceMonthsInput").value) || 1);
+ const btn = document.getElementById("btnConfirmPay");
+ btn.disabled = true;
+ btn.textContent = "Menyimpan...";
+
+ try {
+ const res = await fetch(API_URL, {
+ method: "POST",
+ body: JSON.stringify({
+ action: "bayar_bulanan",
+ idHutang: paidId,
+ bilBulan: n
+ })
+ });
+ const data = await res.json();
+ if (data.status !== "success") throw new Error(data.message);
+
+ state.paidHistory[paidId] = getCurrentMonthKey();
+ savePaidHistory();
+
+ closePayModal();
+ showAlert(data.message, "success");
+ await 
+    // ==================== LOGIK KUTIPAN RAKAN ====================
+    function populateKutipanFilters() {
+      const friendSel = document.getElementById("kutipanFriendFilter");
+      const cycleSel = document.getElementById("kutipanCycleFilter");
+      if (!friendSel || !cycleSel) return;
+
+      const curFriend = friendSel.value;
+      const curCycle = cycleSel.value;
+
+      const friends = [...new Set(state.kutipanRakan.map(k => k.namaRakan).filter(Boolean))].sort();
+      const cycles = [...new Set(state.kutipanRakan.map(k => k.bulanKitaran).filter(Boolean))];
+
+      friendSel.innerHTML = `<option value="ALL">Semua Rakan</option>` +
+        friends.map(f => `<option value="${f}">${f}</option>`).join("");
+      if (friends.includes(curFriend)) friendSel.value = curFriend;
+
+      cycleSel.innerHTML = `<option value="ALL">Semua Kitaran</option>` +
+        cycles.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (cycles.includes(curCycle)) cycleSel.value = curCycle;
     }
 
-    function renderCategoryBreakdown() {
-      const barsEl = document.getElementById("categoryBreakdownBars");
-      const btnEl = document.getElementById("btnToggleBreakdown");
-      if (!barsEl || !btnEl) return;
-
-      if (!state.showBreakdown) {
-        barsEl.classList.add("hidden");
-        btnEl.textContent = "Papar";
-        return;
-      }
-
-      barsEl.classList.remove("hidden");
-      btnEl.textContent = "Sembunyi";
-
-      const totals = new Map();
-      let grandTotal = 0;
-      state.debts.forEach(d => {
-        const bal = Number(d.bakiKeseluruhan) || 0;
-        if (bal <= 0) return;
-        const cat = d.kategori || "Umum";
-        totals.set(cat, (totals.get(cat) || 0) + bal);
-        grandTotal += bal;
+    function setKutipanFilter(mode) {
+      state.kutipanFilter = mode;
+      document.querySelectorAll(".kfilter-btn").forEach(btn => {
+        btn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
       });
-
-      const sortedCats = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-      if (!sortedCats.length || grandTotal <= 0) {
-        barsEl.innerHTML = `<p class="text-xs text-slate-400">Tiada baki hutang aktif untuk dipaparkan.</p>`;
-        return;
-      }
-
-      barsEl.innerHTML = sortedCats.map(([cat, amt]) => {
-        const pct = Math.max(2, Math.round((amt / grandTotal) * 100));
-        return `
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <button type="button" onclick="selectCategoryFromBreakdown('${cat}')" class="font-bold text-slate-700 hover:text-indigo-600 text-left">
-                ${cat}
-              </button>
-              <span class="font-extrabold text-slate-900">${fmtRM(amt)} <span class="text-[11px] font-semibold text-slate-400">(${pct}%)</span></span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectCategoryFromBreakdown(cat) {
-      const sel = document.getElementById("categoryFilter");
-      if (!sel) return;
-      sel.value = sel.value === cat ? "ALL" : cat;
-      renderDebts();
-    }
-
-    function showAlert(msg, type = "info") {
-      const box = document.getElementById("alertBox");
-      const styles = {
-        success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-        error: "bg-rose-50 text-rose-800 border-rose-200",
-        info: "bg-sky-50 text-sky-800 border-sky-200"
-      };
-      box.className = `rounded-2xl px-4 py-3 text-xs font-medium border ${styles[type] || styles.info}`;
-      box.textContent = msg;
-      box.classList.remove("hidden");
-    }
-
-    function hideAlert() {
-      document.getElementById("alertBox").classList.add("hidden");
-    }
-
-    function showJadualAlert(msg, type = "success") {
-      const box = document.getElementById("jadualModalAlert");
-      if (!box) return;
-      const styles = {
-        success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-        error: "bg-rose-50 text-rose-800 border-rose-200",
-        info: "bg-sky-50 text-sky-800 border-sky-200"
-      };
-      box.className = `rounded-xl px-3 py-2 text-xs font-semibold border ${styles[type] || styles.info}`;
-      box.textContent = msg;
-      box.classList.remove("hidden");
-    }
-
-    function hideJadualAlert() {
-      const box = document.getElementById("jadualModalAlert");
-      if (box) box.classList.add("hidden");
-    }
-
-    async function loadData(showToast = false) {
-      const btn = document.getElementById("btnRefresh");
-      btn.textContent = "&#8987;...";
-      try {
-        const res = await fetch(API_URL, { cache: "no-store" });
-        const data = await res.json();
-        if (data.status !== "success") throw new Error(data.message || "Gagal membaca data.");
-
-        state.debts = data.senaraiHutang || [];
-        state.schedules = data.jadualBulanan || [];
-
-        syncCustomOrderList();
-        populateCategories();
-        updateKPIs();
-        renderCategoryBreakdown();
-        renderDebts();
-        renderStrategyView();
-
-        const jModal = document.getElementById("jadualModal");
-        if (jModal && !jModal.classList.contains("hidden")) {
-          renderJadualList();
-        }
-
-        const now = new Date();
-        document.getElementById("lastSyncText").textContent =
-          "Dikemaskini: " + now.toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" });
-
-        if (showToast) showAlert("Data berjaya diselaraskan dengan Google Sheet.", "success");
-        else hideAlert();
-      } catch (err) {
-        showAlert("Ralat sambungan API: " + err.message, "error");
-      } finally {
-        document.getElementById("loadingBox").classList.add("hidden");
-        btn.innerHTML = "&#8635; Sync";
-      }
-    }
-
-    function syncCustomOrderList() {
-      const active = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
-      const activeIds = active.map(d => d.id);
-
-      let ordered = state.customOrderIds.filter(id => activeIds.includes(id));
-
-      const missing = active
-        .filter(d => !ordered.includes(d.id))
-        .sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan)
-        .map(d => d.id);
-
-      state.customOrderIds = [...ordered, ...missing];
-      saveCustomPrefs();
-    }
-
-    function populateCategories() {
-      const select = document.getElementById("categoryFilter");
-      const current = select.value;
-      const cats = [...new Set(state.debts.map(d => d.kategori).filter(Boolean))];
-      select.innerHTML = `<option value="ALL">Semua Kategori</option>` +
-        cats.map(c => `<option value="${c}">${c}</option>`).join("");
-      if (cats.includes(current)) select.value = current;
-    }
-
-    function updateKPIs() {
-      const aktif = state.debts.filter(d => d.bakiBulan > 0 || d.bakiKeseluruhan > 0);
-      const totalKomitmen = aktif.reduce((sum, d) => sum + d.ansuranBulanan, 0);
-
-      // KPI "Perlu Bayar (Hingga 10hb)" selaras dengan tab "Belum Bayar"
-      const belumBayarList = aktif.filter(d => {
-        const paidNow = isPaidInCurrentMonth(d);
-        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
-        return !paidNow && flags.isUpTo10thNextMonth;
-      });
-
-      const tertunggakList = aktif.filter(d => {
-        const paidNow = isPaidInCurrentMonth(d);
-        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
-        return !paidNow && flags.isOverdue;
-      });
-
-      const totalBelumBayar = belumBayarList.reduce((sum, d) => sum + d.ansuranBulanan, 0);
-      const totalBakiSemua = aktif.reduce((sum, d) => sum + d.bakiKeseluruhan, 0);
-
-      let maxTs = 0;
-      let maxRaw = null;
-      aktif.forEach(d => {
-        const ts = getDateTimestamp(d.tarikhTamat);
-        if (ts !== Number.MAX_SAFE_INTEGER && ts > maxTs) {
-          maxTs = ts;
-          maxRaw = d.tarikhTamat;
-        }
-      });
-
-      document.getElementById("kpiKomitmen").textContent = fmtRM(totalKomitmen);
-      document.getElementById("kpiBilAktif").textContent = `${aktif.length} akaun aktif`;
-      document.getElementById("kpiBelumBayar").textContent = fmtRM(totalBelumBayar);
-
-      if (tertunggakList.length > 0) {
-        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil (${tertunggakList.length} tertunggak!)`;
-      } else {
-        document.getElementById("kpiTertunggakCount").textContent = `${belumBayarList.length} bil perlu sedia`;
-      }
-
-      document.getElementById("kpiBakiSemua").textContent = fmtRM(totalBakiSemua);
-      document.getElementById("kpiTarikhTamat").textContent = maxRaw ? formatTarikhCantik(maxRaw) : "-";
-
-      const tertunggakBtn = document.getElementById("filter-Tertunggak");
-      if (tertunggakBtn) {
-        tertunggakBtn.innerHTML = tertunggakList.length > 0
-          ? `&#9888;&#65039; Tertunggak (${tertunggakList.length})`
-          : `&#9888;&#65039; Tertunggak`;
-      }
-    }
-
-    function setStatusFilter(status) {
-      state.statusFilter = status;
-      document.querySelectorAll(".filter-btn").forEach(btn => {
-        btn.className = "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
-      });
-      const activeBtn = document.getElementById("filter-" + status);
+      const activeBtn = document.getElementById("kfilter-" + mode);
       if (activeBtn) {
-        activeBtn.className = status === "Tertunggak"
-          ? "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 text-white whitespace-nowrap"
-          : "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+        activeBtn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
       }
-
-      const hintEl = document.getElementById("filterHintText");
-      if (hintEl) {
-        const hints = {
-          "Belum Bayar": "Memaparkan komitmen bulan semasa & sehingga 10hb bulan berikutnya (persediaan gaji 1hb).",
-          "Tertunggak": "Memaparkan komitmen yang sudah melepasi tarikh akhir dan belum dijelaskan.",
-          "ALL": "Memaparkan semua hutang (sudah bayar & belum bayar) dalam tempoh 3 bulan.",
-          "Next Month": "Memaparkan komitmen yang dijadualkan untuk bulan hadapan.",
-          "Sudah Bayar": "Memaparkan hutang yang telah dijelaskan bagi kitaran bulan terkini."
-        };
-        hintEl.textContent = hints[status] || "";
-      }
-
-      renderDebts();
+      renderKutipanView();
     }
 
-    function renderDueDateBox(dueRaw, paidThisMonth, flags) {
-      const tarikhLabel = formatTarikhCantik(dueRaw);
-      const dueDate = parseCleanDate(dueRaw);
+    function renderKutipanView() {
+      const listEl = document.getElementById("kutipanList");
+      if (!listEl) return;
 
-      if (paidThisMonth) {
-        return `
-          <div class="rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Selesai Bulan Terkini</p>
-              <p class="text-sm font-extrabold text-emerald-800">&#10003; Sudah Bayar</p>
-            </div>
-            <span class="text-xs font-semibold text-emerald-700">Bil Seterusnya: ${tarikhLabel}</span>
-          </div>
-        `;
-      }
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const cycleVal = document.getElementById("kutipanCycleFilter")?.value || "ALL";
 
-      if (!dueDate) {
-        return `
-          <div class="rounded-xl px-3 py-2 bg-slate-100 border border-slate-200">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tarikh Akhir Bayaran</p>
-            <p class="text-sm font-extrabold text-slate-700">Tiada Tarikh Ditetapkan</p>
-          </div>
-        `;
-      }
+      const allItems = state.kutipanRakan || [];
+      const unpaidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() !== "sudah bayar");
+      const paidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar");
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+      const sumUnpaid = unpaidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumPaid = paidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumCarry = unpaidItems.reduce((s, x) => s + (Number(x.bakiLepas) || 0), 0);
 
-      let boxStyle = "bg-slate-50 border-slate-200 text-slate-800";
-      let badgeStyle = "bg-slate-200 text-slate-700";
-      let labelHeader = "Komitmen Bulan Ini &bull; Tarikh Akhir";
-      let statusText = `${diffDays} hari lagi`;
+      document.getElementById("kpiPerluKutipan").textContent = fmtRM(sumUnpaid);
+      document.getElementById("kpiBilBelumKutipan").textContent = `${unpaidItems.length} item`;
+      document.getElementById("kpiSudahKutipan").textContent = fmtRM(sumPaid);
+      document.getElementById("kpiBilSudahKutipan").textContent = `${paidItems.length} item`;
+      document.getElementById("kpiBakiLepasKutipan").textContent = fmtRM(sumCarry);
 
-      if (diffDays < 0) {
-        boxStyle = "bg-rose-100/80 border-rose-400 text-rose-950";
-        badgeStyle = "bg-rose-700 text-white";
-        labelHeader = "&#9888;&#65039; TERTUNGGAK BULAN LEPAS";
-        statusText = `Lewat ${Math.abs(diffDays)} hari!`;
-      } else if (diffDays === 0) {
-        boxStyle = "bg-rose-50 border-rose-300 text-rose-900";
-        badgeStyle = "bg-rose-600 text-white";
-        labelHeader = "Bayaran Bulan Ini &bull; Jatuh Tempo";
-        statusText = "HARI INI!";
-      } else if (diffDays === 1) {
-        boxStyle = "bg-rose-50 border-rose-300 text-rose-900";
-        badgeStyle = "bg-rose-600 text-white";
-        labelHeader = "Bayaran Bulan Ini &bull; Peringatan";
-        statusText = "ESOK (1 hari lagi)";
-      } else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) {
-        boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
-        badgeStyle = "bg-amber-600 text-white";
-        labelHeader = "Sedia Awal (1hb&ndash;10hb Bulan Depan)";
-        statusText = `${diffDays} hari lagi`;
-      } else if (flags.isBeyondCurrentMonth) {
-        boxStyle = "bg-sky-50 border-sky-200 text-sky-950";
-        badgeStyle = "bg-sky-600 text-white";
-        labelHeader = "Komitmen Bulan Depan &bull; Tarikh Akhir";
-        statusText = `${diffDays} hari lagi`;
-      } else if (diffDays <= 5) {
-        boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
-        badgeStyle = "bg-amber-500 text-white";
-        labelHeader = "Bayaran Bulan Ini &bull; Tarikh Akhir";
-        statusText = `${diffDays} hari lagi`;
-      }
-
-      return `
-        <div class="rounded-xl px-3.5 py-2.5 border ${boxStyle} flex items-center justify-between gap-2">
-          <div>
-            <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">${labelHeader}</p>
-            <p class="text-base font-extrabold tracking-tight mt-0.5">&#128197; ${tarikhLabel}</p>
-          </div>
-          <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg whitespace-nowrap ${badgeStyle}">
-            ${statusText}
-          </span>
-        </div>
-      `;
-    }
-
-    function renderDebts() {
-      const container = document.getElementById("debtList");
-      const cat = document.getElementById("categoryFilter").value;
-      const sortBy = document.getElementById("sortSelect").value;
-
-      let list = state.debts.filter(d => {
-        const paidNow = isPaidInCurrentMonth(d);
-        const statusNextMonth = isNextMonthStatus(d.statusBulanIni);
-        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
-
-        // 1. Belum Bayar: Bulan terkini + sehingga 10hb bulan berikutnya (kecuali yang sudah dibayar bulan ini)
-        if (state.statusFilter === "Belum Bayar") {
-          if (paidNow) return false;
-          if (!flags.isUpTo10thNextMonth) return false;
-        }
-        // Tertunggak: Belum bayar & tarikh sudah lepas hari ini
-        else if (state.statusFilter === "Tertunggak") {
-          if (paidNow || !flags.isOverdue) return false;
-        }
-        // 2. Semua: Semua hutang (sudah bayar atau belum) terhad kepada 3 bulan
-        else if (state.statusFilter === "ALL") {
-          if (!paidNow && !flags.isWithin3Months) return false;
-        }
-        // 3. Bulan Depan: Hutang untuk bulan hadapan
-        else if (state.statusFilter === "Next Month") {
-          if (!statusNextMonth && !flags.isNextMonth) return false;
-        }
-        // 4. Sudah Bayar: Hutang yang sudah dibayar bulan terkini
-        else if (state.statusFilter === "Sudah Bayar") {
-          if (!paidNow) return false;
-        }
-
-        if (cat !== "ALL" && d.kategori !== cat) return false;
+      const filtered = allItems.filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (state.kutipanFilter === "BELUM" && isPaid) return false;
+        if (state.kutipanFilter === "SUDAH" && !isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        if (cycleVal !== "ALL" && k.bulanKitaran !== cycleVal) return false;
         return true;
       });
 
-      if (sortBy === "snowball") {
-        list.sort((a, b) => a.bakiBulan - b.bakiBulan || a.bakiKeseluruhan - b.bakiKeseluruhan);
-      } else if (sortBy === "avalanche") {
-        list.sort((a, b) => b.ansuranBulanan - a.ansuranBulanan);
-      } else {
-        list.sort((a, b) => getDateTimestamp(a.tarikhAkhirBulanan) - getDateTimestamp(b.tarikhAkhirBulanan));
-      }
-
-      if (!list.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod hutang dalam paparan ini.</div>`;
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod kutipan rakan dalam paparan ini.</div>`;
         return;
       }
 
-      container.innerHTML = list.map(d => {
-        const totalBln = d.jumlahBulan || 1;
-        const paidBln = Math.min(totalBln, d.bulanSudahBayar || 0);
-        const pct = Math.min(100, Math.round((paidBln / totalBln) * 100));
-        const paidNow = isPaidInCurrentMonth(d);
-        const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
-        const hasSchedule = state.schedules.some(s => s.idHutang === d.id);
-
-        let cardBorder = "border-slate-200";
-        if (paidNow) cardBorder = "border-emerald-200";
-        else if (flags.isOverdue) cardBorder = "border-rose-400 ring-1 ring-rose-200";
-        else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) cardBorder = "border-amber-300";
-        else if (flags.isBeyondCurrentMonth) cardBorder = "border-sky-200";
-
+      listEl.innerHTML = filtered.map(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        const bakiLepasNum = Number(k.bakiLepas) || 0;
         return `
-          <div class="bg-white rounded-2xl p-4 card-shadow border ${cardBorder} space-y-3">
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${isPaid ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${d.id}</span>
-                  <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${d.kategori || 'Umum'}</span>
-                  ${paidNow ? `<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">&#10003; Selesai Bulan Ini</span>` : ''}
-                  ${!paidNow && flags.isOverdue ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
-                  ${!paidNow && !flags.isOverdue && flags.isInCurrentMonth ? `<span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
-                  ${!paidNow && flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">Awal Bulan Depan (1&ndash;10hb)</span>` : ''}
-                  ${!paidNow && flags.isBeyondCurrentMonth && !flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
-                  ${hasSchedule ? `<span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">Berjadual</span>` : ''}
+                  <span class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${k.namaRakan || 'Rakan'}</span>
+                  <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${k.bulanKitaran || '-'}</span>
+                  ${k.jenisBayaran ? `<span class="text-[10px] font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">${k.jenisBayaran}</span>` : ''}
+                  ${k.ansuranInfo ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">[${k.ansuranInfo}]</span>` : ''}
                 </div>
-                <h2 class="text-base font-extrabold text-slate-900 mt-1">${d.nama}</h2>
-              </div>
-              <div class="text-right shrink-0">
-                <p class="text-base font-extrabold text-slate-900">${fmtRM(d.ansuranBulanan)}</p>
-                <p class="text-[11px] font-medium text-slate-500">Baki: ${fmtRM(d.bakiKeseluruhan)}</p>
-              </div>
-            </div>
-
-            ${renderDueDateBox(d.tarikhAkhirBulanan, paidNow, flags)}
-
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] text-slate-500">
-                <span>Selesai: <b>${paidBln}/${totalBln} bulan</b> (Baki ${d.bakiBulan} bln)</span>
-                <span class="font-bold text-slate-700">${pct}%</span>
-              </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-600'} rounded-full transition-all" style="width:${pct}%"></div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-1">
-              ${hasSchedule ? `
-                <button onclick="openJadualModal('${d.id}')" class="text-xs font-bold px-3 py-2 rounded-xl bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100">
-                  Jadual (${state.schedules.filter(s => s.idHutang === d.id && s.status === 'Belum Bayar').length})
-                </button>
-              ` : ''}
-              <button onclick="openPayModal('${d.id}')" class="text-xs font-bold px-4 py-2 rounded-xl ${paidNow ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'}">
-                ${paidNow ? '+ Bayar Advance' : '&#10003; Tanda Bayar / Advance'}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function setStrategyMode(mode) {
-      state.strategyMode = mode;
-      const modes = ["snowball", "avalanche", "custom"];
-      modes.forEach(m => {
-        const btn = document.getElementById("stratBtn-" + m);
-        if (!btn) return;
-        btn.className = m === mode
-          ? "p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition"
-          : "p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition";
-      });
-
-      document.getElementById("customControlsBox").classList.toggle("hidden", mode !== "custom");
-      if (mode === "custom") {
-        syncCustomOrderList();
-      }
-      renderStrategyView();
-    }
-
-    function jumpCustomToTop(id) {
-      const idx = state.customOrderIds.indexOf(id);
-      if (idx <= 0) return;
-      const arr = [...state.customOrderIds];
-      const [moved] = arr.splice(idx, 1);
-      arr.unshift(moved);
-      state.customOrderIds = arr;
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function setCustomRankDirect(id, targetRank1Based) {
-      const activeIds = state.customOrderIds.filter(x => !state.excludedIds.includes(x));
-      const curPos = activeIds.indexOf(id);
-      if (curPos === -1) return;
-
-      const clampedTarget = Math.max(0, Math.min(activeIds.length - 1, Number(targetRank1Based) - 1));
-      activeIds.splice(curPos, 1);
-      activeIds.splice(clampedTarget, 0, id);
-
-      const excludedOrdered = state.customOrderIds.filter(x => state.excludedIds.includes(x));
-      state.customOrderIds = [...activeIds, ...excludedOrdered];
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function moveCustomItem(id, direction) {
-      const idx = state.customOrderIds.indexOf(id);
-      if (idx === -1) return;
-      const newIdx = idx + direction;
-      if (newIdx < 0 || newIdx >= state.customOrderIds.length) return;
-
-      const arr = [...state.customOrderIds];
-      const [moved] = arr.splice(idx, 1);
-      arr.splice(newIdx, 0, moved);
-      state.customOrderIds = arr;
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function toggleCustomInclude(id) {
-      if (state.excludedIds.includes(id)) {
-        state.excludedIds = state.excludedIds.filter(x => x !== id);
-      } else {
-        state.excludedIds = [...state.excludedIds, id];
-      }
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function selectAllCustomDebts() {
-      state.excludedIds = [];
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function clearAllCustomDebts() {
-      const activeIds = state.debts
-        .filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0)
-        .map(d => d.id);
-      state.excludedIds = [...activeIds];
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function resetCustomOrderFromSnowball() {
-      const active = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
-      state.customOrderIds = [...active]
-        .sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan)
-        .map(d => d.id);
-      state.excludedIds = [];
-      saveCustomPrefs();
-      renderStrategyView();
-    }
-
-    function renderStrategyView() {
-      const extraMonthly = Number(document.getElementById("extraBudgetSlider").value) || 0;
-      document.getElementById("extraBudgetLabel").textContent = `RM ${extraMonthly.toLocaleString("en-MY")} / bln`;
-
-      const activeDebts = state.debts.filter(d => d.bakiKeseluruhan > 0 && d.bakiBulan > 0);
-      if (!activeDebts.length) {
-        document.getElementById("stratCountLabel").textContent = "0 akaun aktif";
-        document.getElementById("stratNormalMonths").textContent = "0 bulan";
-        document.getElementById("stratNewMonths").textContent = "0 bulan";
-        document.getElementById("stratSavedBadge").textContent = "Tiada baki hutang aktif!";
-        document.getElementById("stratFocusTitle").textContent = "Tahniah! Semua hutang telah selesai.";
-        document.getElementById("stratFocusDesc").textContent = "Tiada baki pinjaman aktif direkodkan dalam sistem.";
-        document.getElementById("stratOrderList").innerHTML = "";
-        document.getElementById("excludedQuickBar").classList.add("hidden");
-        return;
-      }
-
-      let displaySorted = [];
-      if (state.strategyMode === "snowball") {
-        displaySorted = [...activeDebts].sort((a, b) => a.bakiKeseluruhan - b.bakiKeseluruhan || a.bakiBulan - b.bakiBulan);
-        document.getElementById("excludedQuickBar").classList.add("hidden");
-      } else if (state.strategyMode === "avalanche") {
-        displaySorted = [...activeDebts].sort((a, b) => b.ansuranBulanan - a.ansuranBulanan || b.bakiKeseluruhan - a.bakiKeseluruhan);
-        document.getElementById("excludedQuickBar").classList.add("hidden");
-      } else {
-        const mapById = new Map(activeDebts.map(d => [d.id, d]));
-        let orderedAll = state.customOrderIds.map(id => mapById.get(id)).filter(Boolean);
-        activeDebts.forEach(d => {
-          if (!orderedAll.some(x => x.id === d.id)) orderedAll.push(d);
-        });
-
-        const includedOnly = orderedAll.filter(d => !state.excludedIds.includes(d.id));
-        const excludedOnly = orderedAll.filter(d => state.excludedIds.includes(d.id));
-        displaySorted = [...includedOnly, ...excludedOnly];
-
-        const exBar = document.getElementById("excludedQuickBar");
-        const exChips = document.getElementById("excludedChipsContainer");
-        if (excludedOnly.length > 0) {
-          exBar.classList.remove("hidden");
-          exChips.innerHTML = excludedOnly.map(ex => `
-            <button type="button" onclick="toggleCustomInclude('${ex.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-300 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 transition">
-              + ${ex.nama} (${fmtRM(ex.bakiKeseluruhan)})
-            </button>
-          `).join("");
-        } else {
-          exBar.classList.add("hidden");
-        }
-      }
-
-      const includedDebts = state.strategyMode === "custom"
-        ? displaySorted.filter(d => !state.excludedIds.includes(d.id))
-        : displaySorted;
-
-      document.getElementById("stratCountLabel").textContent = state.strategyMode === "custom"
-        ? `${includedDebts.length}/${displaySorted.length} dipilih dalam pelan`
-        : `${displaySorted.length} akaun aktif`;
-
-      if (!includedDebts.length) {
-        document.getElementById("stratNormalMonths").textContent = "0 bulan";
-        document.getElementById("stratNormalDate").textContent = "Pilih sekurang-kurangnya 1 hutang";
-        document.getElementById("stratNewMonths").textContent = "0 bulan";
-        document.getElementById("stratSavedBadge").textContent = "Klik + pada cip di atas atau &#10003; Masuk Pelan";
-        document.getElementById("stratFocusTitle").textContent = "Tiada hutang dipilih dalam pelan";
-        document.getElementById("stratFocusDesc").textContent = "Pilih satu atau lebih hutang untuk mengira pelan langsai &amp; rollover.";
-      }
-
-      const normalMaxMonths = includedDebts.length ? Math.max(...includedDebts.map(d => d.bakiBulan)) : 0;
-
-      const simItems = includedDebts.map(d => ({
-        id: d.id,
-        nama: d.nama,
-        minPay: d.ansuranBulanan,
-        remBalance: d.bakiKeseluruhan,
-        origMonths: d.bakiBulan,
-        paidOffMonth: null
-      }));
-
-      let month = 0;
-      const MAX_SIM_MONTHS = 180;
-      while (simItems.some(x => x.remBalance > 0.01) && month < MAX_SIM_MONTHS) {
-        month++;
-        let availablePool = simItems.reduce((sum, x) => sum + x.minPay, 0) + extraMonthly;
-
-        simItems.forEach(item => {
-          if (item.remBalance <= 0.01) return;
-          const pay = Math.min(item.remBalance, item.minPay);
-          item.remBalance -= pay;
-          availablePool -= pay;
-          if (item.remBalance <= 0.01 && item.paidOffMonth === null) {
-            item.paidOffMonth = month;
-          }
-        });
-
-        for (let i = 0; i < simItems.length; i++) {
-          if (availablePool <= 0.01) break;
-          const target = simItems[i];
-          if (target.remBalance <= 0.01) continue;
-          const extraPay = Math.min(target.remBalance, availablePool);
-          target.remBalance -= extraPay;
-          availablePool -= extraPay;
-          if (target.remBalance <= 0.01 && target.paidOffMonth === null) {
-            target.paidOffMonth = month;
-          }
-        }
-      }
-
-      const simMap = new Map(simItems.map(s => [s.id, s]));
-
-      if (includedDebts.length) {
-        const newMaxMonths = month;
-        const savedMonths = Math.max(0, normalMaxMonths - newMaxMonths);
-
-        document.getElementById("stratNormalMonths").textContent = `${normalMaxMonths} bulan`;
-        document.getElementById("stratNormalDate").textContent = `Anggaran tamat: ${addMonthsLabel(normalMaxMonths)}`;
-        document.getElementById("stratNewMonths").textContent = `${newMaxMonths} bulan`;
-        document.getElementById("stratSavedBadge").innerHTML = savedMonths > 0
-          ? `&#9889; Jimat ${savedMonths} bulan (${addMonthsLabel(newMaxMonths)})`
-          : `Tamat sekitar ${addMonthsLabel(newMaxMonths)}`;
-
-        const topTarget = includedDebts[0];
-        const topSim = simMap.get(topTarget.id);
-        document.getElementById("stratFocusTitle").textContent = `1. ${topTarget.nama} (${topTarget.id})`;
-        document.getElementById("stratFocusDesc").innerHTML =
-          `Baki <b>${fmtRM(topTarget.bakiKeseluruhan)}</b> (${topTarget.bakiBulan} bln). ` +
-          `Dijangka selesai dalam <b>${topSim.paidOffMonth || topTarget.bakiBulan} bulan</b> (${addMonthsLabel(topSim.paidOffMonth || topTarget.bakiBulan)}). ` +
-          (includedDebts.length > 1
-            ? `Selepas selesai, <b>${fmtRM(topTarget.ansuranBulanan)}/bln</b> akan digabungkan ke sasaran #2 (${includedDebts[1].nama}).`
-            : `Fokus utama untuk menamatkan komitmen ini lebih awal.`);
-      }
-
-      let cumulativeRollover = extraMonthly;
-      let priorityCounter = 0;
-      const totalIncluded = includedDebts.length;
-
-      document.getElementById("stratOrderList").innerHTML = displaySorted.map((d, idx) => {
-        const isCustom = state.strategyMode === "custom";
-        const isExcluded = isCustom && state.excludedIds.includes(d.id);
-
-        if (!isExcluded) priorityCounter++;
-        const rankNum = priorityCounter;
-
-        const sim = simMap.get(d.id);
-        const estMonths = sim ? (sim.paidOffMonth || d.bakiBulan) : d.bakiBulan;
-        const jimatItem = sim ? Math.max(0, d.bakiBulan - estMonths) : 0;
-
-        const rolloverIncoming = !isExcluded ? cumulativeRollover : 0;
-        if (!isExcluded) cumulativeRollover += d.ansuranBulanan;
-
-        const isFirstIncluded = !isExcluded && rankNum === 1;
-
-        const rankOptions = Array.from({ length: totalIncluded }, (_, k) => k + 1)
-          .map(n => `<option value="${n}" ${n === rankNum ? "selected" : ""}>#${n}</option>`)
-          .join("");
-
-        return `
-          <div class="bg-white rounded-2xl p-4 card-shadow border ${isExcluded ? 'border-slate-200 opacity-55 bg-slate-50' : isFirstIncluded ? 'border-indigo-400 ring-1 ring-indigo-200' : 'border-slate-200'} space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5">
-                <div class="w-7 h-7 rounded-xl ${isExcluded ? 'bg-slate-200 text-slate-500' : isFirstIncluded ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                  ${isExcluded ? '&mdash;' : '#' + rankNum}
-                </div>
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${d.id}</span>
-                    <span class="text-[11px] font-semibold text-slate-500">${d.kategori || 'Umum'}</span>
-                    ${isFirstIncluded ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded">FOKUS UTAMA</span>` : ''}
-                    ${isExcluded ? `<span class="text-[10px] font-bold bg-slate-200 text-slate-600 px-2 py-0.5 rounded">Dikecualikan</span>` : ''}
-                  </div>
-                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">${d.nama}</h4>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <p class="text-sm font-extrabold text-slate-900">${fmtRM(d.bakiKeseluruhan)}</p>
-                <p class="text-[11px] text-slate-500">Ansuran: ${fmtRM(d.ansuranBulanan)}/bln</p>
-              </div>
-            </div>
-
-            ${!isExcluded ? `
-              <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80 flex items-center justify-between text-xs">
-                <div>
-                  <span class="text-slate-500">Anggaran Selesai:</span>
-                  <strong class="text-slate-900 ml-1">${estMonths} bulan (${addMonthsLabel(estMonths)})</strong>
-                </div>
-                ${jimatItem > 0
-                  ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">Jimat ${jimatItem} bln</span>`
-                  : `<span class="text-[11px] font-medium text-slate-500">Asal: ${d.bakiBulan} bln</span>`
-                }
-              </div>
-            ` : ''}
-
-            ${!isExcluded && rankNum > 1 && rolloverIncoming > 0 ? `
-              <p class="text-[11px] text-indigo-700 font-medium">
-                &#128161; Menerima tambahan rollover <b>+${fmtRM(rolloverIncoming)}/bln</b> selepas sasaran #1&ndash;#${rankNum - 1} selesai.
-              </p>
-            ` : ''}
-
-            ${isCustom ? `
-              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 flex-wrap">
-                <button type="button" onclick="toggleCustomInclude('${d.id}')" class="text-xs font-bold px-3 py-1.5 rounded-xl border transition ${isExcluded ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
-                  ${isExcluded ? '+ Masukkan Pelan' : '&#10003; Masuk Pelan'}
-                </button>
-
-                ${!isExcluded ? `
-                  <div class="flex items-center gap-1.5">
-                    <select aria-label="Pilih urutan" onchange="setCustomRankDirect('${d.id}', this.value)" class="text-xs font-extrabold bg-slate-100 border border-slate-300 rounded-xl px-2 py-1.5 text-slate-800">
-                      ${rankOptions}
-                    </select>
-                    ${rankNum > 1 ? `
-                      <button type="button" onclick="jumpCustomToTop('${d.id}')" title="Terus ke #1" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
-                        &#9193; #1
-                      </button>
-                    ` : ''}
-                    <button type="button" onclick="moveCustomItem('${d.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">
-                      &#9650;
-                    </button>
-                    <button type="button" onclick="moveCustomItem('${d.id}', 1)" ${idx === includedDebts.length - 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-slate-50 hover:bg-slate-200 disabled:opacity-30">
-                      &#9660;
-                    </button>
-                  </div>
-                ` : ''}
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function openPayModal(id) {
-      const item = state.debts.find(d => d.id === id);
-      if (!item) return;
-      state.activePayItem = item;
-
-      document.getElementById("payModalId").textContent = item.id;
-      document.getElementById("payModalTitle").textContent = item.nama;
-      document.getElementById("payModalAmount").textContent = fmtRM(item.ansuranBulanan);
-      document.getElementById("payModalDue").textContent = formatTarikhCantik(item.tarikhAkhirBulanan);
-      document.getElementById("payModalRemMonths").textContent = `${item.bakiBulan} bulan`;
-
-      setAdvanceMonths(1);
-      document.getElementById("payModal").classList.remove("hidden");
-      document.getElementById("payModal").classList.add("flex");
-    }
-
-    function closePayModal() {
-      document.getElementById("payModal").classList.add("hidden");
-      document.getElementById("payModal").classList.remove("flex");
-      state.activePayItem = null;
-    }
-
-    function setAdvanceMonths(n) {
-      document.getElementById("advanceMonthsInput").value = n;
-      document.querySelectorAll(".adv-preset").forEach(btn => {
-        const isMatch = btn.textContent.startsWith(n + " ");
-        btn.className = isMatch
-          ? "adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900"
-          : "adv-preset py-2 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200";
-      });
-      updatePayEstimate();
-    }
-
-    function updatePayEstimate() {
-      if (!state.activePayItem) return;
-      const n = Math.max(1, Number(document.getElementById("advanceMonthsInput").value) || 1);
-      const est = state.activePayItem.ansuranBulanan * n;
-      document.getElementById("payEstimateText").textContent =
-        n === 1
-          ? `Rekod bayaran 1 bulan (${fmtRM(est)}) dan tandakan Sudah Bayar.`
-          : `Bayaran Advance ${n} bulan (anggaran ${fmtRM(est)}) &mdash; mengurangkan ${n} bulan baki.`;
-    }
-
-    async function submitPayment() {
-      if (!state.activePayItem) return;
-      const paidId = state.activePayItem.id;
-      const n = Math.max(1, Number(document.getElementById("advanceMonthsInput").value) || 1);
-      const btn = document.getElementById("btnConfirmPay");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "bayar_bulanan",
-            idHutang: paidId,
-            bilBulan: n
-          })
-        });
-        const data = await res.json();
-        if (data.status !== "success") throw new Error(data.message);
-
-        state.paidHistory[paidId] = getCurrentMonthKey();
-        savePaidHistory();
-
-        closePayModal();
-        showAlert(data.message, "success");
-        await loadData();
-      } catch (err) {
-        showAlert("Gagal merekod bayaran: " + err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sahkan Bayaran";
-      }
-    }
-
-    function openJadualModal(filterId = "") {
-      state.jadualFilterId = filterId;
-      hideJadualAlert();
-      setJadualFilter("BELUM");
-      document.getElementById("jadualModal").classList.remove("hidden");
-      document.getElementById("jadualModal").classList.add("flex");
-    }
-
-    function setJadualFilter(mode) {
-      state.jadualFilterMode = mode;
-      document.querySelectorAll(".jfilter-btn").forEach(btn => {
-        btn.className = "jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
-      });
-      const active = document.getElementById("jfilter-" + mode);
-      if (active) {
-        active.className = "jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
-      }
-      renderJadualList();
-    }
-
-    function renderJadualList() {
-      const filterId = state.jadualFilterId;
-      const mode = state.jadualFilterMode;
-
-      let rows = (filterId
-        ? state.schedules.filter(s => s.idHutang === filterId)
-        : [...state.schedules]
-      ).sort((a, b) => getDateTimestamp(a.dueDate) - getDateTimestamp(b.dueDate));
-
-      if (mode === "BELUM") {
-        rows = rows.filter(r => r.status !== "Sudah Bayar");
-      } else if (mode === "SEMASA") {
-        const unpaid = rows.filter(r => r.status !== "Sudah Bayar");
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const cutoff = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-        const currentAndOverdue = unpaid.filter(r => getDateTimestamp(r.dueDate) <= cutoff.getTime());
-        rows = currentAndOverdue.length > 0 ? currentAndOverdue : unpaid.slice(0, 2);
-      }
-
-      document.getElementById("jadualSubtitle").textContent = filterId
-        ? `Bil berjadual bagi ${filterId} (${rows.length} dipaparkan)`
-        : `Bil berjadual (${rows.length} dipaparkan)`;
-
-      const body = document.getElementById("jadualBody");
-      if (!rows.length) {
-        body.innerHTML = `<p class="text-center text-slate-500 py-6">Tiada rekod bil dalam penapis ini.</p>`;
-        return;
-      }
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const debtMap = new Map(state.debts.map(d => [d.id, d]));
-
-      body.innerHTML = rows.map(r => {
-        const paid = r.status === "Sudah Bayar";
-        const isSaving = state.payingScheduleRows.includes(r.rowNumber);
-        const dueDt = parseCleanDate(r.dueDate);
-        const isOverdue = !paid && dueDt && dueDt.getTime() < today.getTime();
-        const parentDebt = debtMap.get(r.idHutang) || {};
-        const namaHutang = r.namaHutang || parentDebt.nama || "Hutang Berjadual";
-        const kategori = parentDebt.kategori || "BNPL";
-        const bakiKeseluruhan = parentDebt.bakiKeseluruhan != null ? fmtRM(parentDebt.bakiKeseluruhan) : "-";
-        const bakiBulan = parentDebt.bakiBulan != null ? `${parentDebt.bakiBulan} bln` : "-";
-        const tarikhTamat = parentDebt.tarikhTamat ? formatTarikhCantik(parentDebt.tarikhTamat) : "-";
-
-        let actionHtml = "";
-        if (paid) {
-          actionHtml = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Selesai</span>`;
-        } else if (isSaving) {
-          actionHtml = `<button disabled class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-amber-500 text-white cursor-wait">Menyimpan...</button>`;
-        } else {
-          actionHtml = `<button type="button" onclick="markSchedulePaid(${r.rowNumber}, '${String(r.bulanBil || '').replace(/'/g, '')}')" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition">Bayar</button>`;
-        }
-
-        return `
-          <div class="p-3.5 rounded-2xl border ${paid ? 'bg-emerald-50/60 border-emerald-200' : isOverdue ? 'bg-rose-50 border-rose-300' : 'bg-white border-slate-200'} space-y-2.5">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${r.idHutang || 'HUT'}</span>
-                  <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${kategori}</span>
-                  <span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">Bil: ${r.bulanBil}</span>
-                  ${isOverdue ? `<span class="text-[10px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">TERTUNGGAK</span>` : ''}
-                </div>
-                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${namaHutang}</h4>
-                <div class="text-xs font-semibold ${isOverdue ? 'text-rose-700' : 'text-slate-600'} mt-0.5">&#128197; Due: ${formatTarikhCantik(r.dueDate)}</div>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${k.perkaraItem || '-'}</h4>
+                ${k.catatan ? `<p class="text-[11px] text-slate-500 mt-0.5">Catatan: ${k.catatan}</p>` : ''}
+                ${bakiLepasNum > 0 ? `<p class="text-[11px] font-bold text-rose-700 mt-0.5">Baki Tertunggak Lepas: ${fmtRM(bakiLepasNum)}</p>` : ''}
               </div>
               <div class="text-right shrink-0 space-y-1.5">
-                <p class="text-sm font-extrabold text-slate-900">${fmtRM(r.jumlahBayaran)}</p>
-                ${actionHtml}
-              </div>
-            </div>
-
-            <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80 grid grid-cols-3 gap-2 text-[11px]">
-              <div>
-                <span class="text-slate-400 block">Baki Keseluruhan</span>
-                <strong class="text-slate-800">${bakiKeseluruhan}</strong>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Baki Tempoh</span>
-                <strong class="text-slate-800">${bakiBulan}</strong>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Tarikh Tamat</span>
-                <strong class="text-slate-800">${tarikhTamat}</strong>
+                <p class="text-sm font-extrabold text-slate-900">${fmtRM(k.jumlahBulanIni)}</p>
+                ${isPaid
+                  ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Sudah Bayar</span>`
+                  : `<button type="button" onclick="markKutipanPaid(${k.rowNumber})" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Tanda Bayar</button>`
+                }
               </div>
             </div>
           </div>
@@ -1514,92 +1584,820 @@
       }).join("");
     }
 
-    function closeJadualModal() {
-      document.getElementById("jadualModal").classList.add("hidden");
-      document.getElementById("jadualModal").classList.remove("flex");
-      hideJadualAlert();
+    function openAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.remove("hidden");
+      document.getElementById("addKutipanModal").classList.add("flex");
     }
 
-    async function markSchedulePaid(rowNumber, bulanLabel = "") {
-      if (state.payingScheduleRows.includes(rowNumber)) return;
-      state.payingScheduleRows = [...state.payingScheduleRows, rowNumber];
-      renderJadualList();
-      showJadualAlert(`Merekod bayaran bil ${bulanLabel || ''} ke Google Sheet...`, "info");
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "bayar_jadual", rowNumber })
-        });
-        const data = await res.json();
-        if (data.status !== "success") throw new Error(data.message);
-
-        state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
-        await loadData(false);
-        showJadualAlert(`Berjaya! Bil ${bulanLabel || ''} telah ditanda Sudah Bayar.`, "success");
-      } catch (err) {
-        state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
-        renderJadualList();
-        showJadualAlert("Gagal kemas kini jadual: " + err.message, "error");
-      }
+    function closeAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.add("hidden");
+      document.getElementById("addKutipanModal").classList.remove("flex");
     }
 
-    function openAddModal() {
-      document.getElementById("addModal").classList.remove("hidden");
-      document.getElementById("addModal").classList.add("flex");
-    }
-
-    function closeAddModal() {
-      document.getElementById("addModal").classList.add("hidden");
-      document.getElementById("addModal").classList.remove("flex");
-    }
-
-    async function submitNewDebt(e) {
+    async function submitNewKutipan(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const payload = {
-        action: "tambah_hutang",
-        nama: fd.get("nama"),
-        kategori: fd.get("kategori"),
-        ansuranBulanan: Number(fd.get("ansuranBulanan")),
-        jumlahBulan: Number(fd.get("jumlahBulan")),
-        bulanSudahBayar: Number(fd.get("bulanSudahBayar") || 0),
-        tarikhMula: fd.get("tarikhMula"),
-        tarikhAkhirBulanan: fd.get("tarikhAkhirBulanan")
+        action: "tambah_kutipan",
+        bulanKitaran: fd.get("bulanKitaran"),
+        namaRakan: fd.get("namaRakan"),
+        perkaraItem: fd.get("perkaraItem"),
+        jenisBayaran: fd.get("jenisBayaran"),
+        jumlahBulanIni: Number(fd.get("jumlahBulanIni") || 0),
+        ansuranInfo: fd.get("ansuranInfo") || "",
+        bakiLepas: Number(fd.get("bakiLepas") || 0),
+        catatan: fd.get("catatan") || ""
       };
-
       try {
         const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
         const data = await res.json();
         if (data.status !== "success") throw new Error(data.message);
         e.target.reset();
-        closeAddModal();
+        closeAddKutipanModal();
         showAlert(data.message, "success");
         await loadData();
       } catch (err) {
-        showAlert("Gagal tambah hutang: " + err.message, "error");
+        showAlert("Gagal simpan kutipan: " + err.message, "error");
       }
     }
 
-    async function confirmResetMonth() {
-      if (!confirm("Reset semua status komitmen aktif kepada 'Belum Bayar' untuk kitaran bulan baharu?")) return;
+    async function markKutipanPaid(rowNumber) {
       try {
         const res = await fetch(API_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "reset_bulanan" })
+          body: JSON.stringify({ action: "bayar_kutipan", rowNumber })
         });
         const data = await res.json();
         if (data.status !== "success") throw new Error(data.message);
-        state.paidHistory = {};
-        savePaidHistory();
         showAlert(data.message, "success");
         await loadData();
       } catch (err) {
-        showAlert("Gagal reset bulan baharu: " + err.message, "error");
+        showAlert("Gagal kemas kini kutipan: " + err.message, "error");
       }
     }
 
+    function copyKutipanSummary() {
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const rows = (state.kutipanRakan || []).filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        return true;
+      });
+      if (!rows.length) {
+        showAlert("Tiada item belum bayar untuk disalin.", "info");
+        return;
+      }
+      const total = rows.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0) + (Number(x.bakiLepas) || 0), 0);
+      const lines = ["Ringkasan Kutipan (Belum Bayar):"];
+      rows.forEach((r, i) => {
+        lines.push(`${i + 1}. ${r.namaRakan} - ${r.perkaraItem}: ${fmtRM((Number(r.jumlahBulanIni) || 0) + (Number(r.bakiLepas) || 0))}`);
+      });
+      lines.push(`Jumlah: ${fmtRM(total)}`);
+      navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+        showAlert("Ringkasan kutipan berjaya disalin ke clipboard.", "success");
+      }).catch(() => {
+        showAlert("Tidak dapat menyalin secara automatik pada peranti ini.", "info");
+      });
+    }
+
     loadData();
-  </script>
+ } catch (err) {
+ showAlert("Gagal merekod bayaran: " + err.message, "error");
+ } finally {
+ btn.disabled = false;
+ btn.textContent = "Sahkan Bayaran";
+ }
+ }
+
+ function openJadualModal(filterId = "") {
+ state.jadualFilterId = filterId;
+ hideJadualAlert();
+ setJadualFilter("BELUM");
+ document.getElementById("jadualModal").classList.remove("hidden");
+ document.getElementById("jadualModal").classList.add("flex");
+ }
+
+ function setJadualFilter(mode) {
+ state.jadualFilterMode = mode;
+ document.querySelectorAll(".jfilter-btn").forEach(btn => {
+ btn.className = "jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
+ });
+ const active = document.getElementById("jfilter-" + mode);
+ if (active) {
+ active.className = "jfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+ }
+ renderJadualList();
+ }
+
+ function renderJadualList() {
+ const filterId = state.jadualFilterId;
+ const mode = state.jadualFilterMode;
+
+ let rows = (filterId
+ ? state.schedules.filter(s => s.idHutang === filterId)
+ : [...state.schedules]
+ ).sort((a, b) => getDateTimestamp(a.dueDate) - getDateTimestamp(b.dueDate));
+
+ if (mode === "BELUM") {
+ rows = rows.filter(r => r.status !== "Sudah Bayar");
+ } else if (mode === "SEMASA") {
+ const unpaid = rows.filter(r => r.status !== "Sudah Bayar");
+ const today = new Date();
+ today.setHours(0, 0, 0, 0);
+ const cutoff = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+ const currentAndOverdue = unpaid.filter(r => getDateTimestamp(r.dueDate) <= cutoff.getTime());
+ rows = currentAndOverdue.length > 0 ? currentAndOverdue : unpaid.slice(0, 2);
+ }
+
+ document.getElementById("jadualSubtitle").textContent = filterId
+ ? `Bil berjadual bagi ${filterId} (${rows.length} dipaparkan)`
+ : `Bil berjadual (${rows.length} dipaparkan)`;
+
+ const body = document.getElementById("jadualBody");
+ if (!rows.length) {
+ body.innerHTML = `<p class="text-center text-slate-500 py-6">Tiada rekod bil dalam penapis ini.</p>`;
+ return;
+ }
+
+ const today = new Date();
+ today.setHours(0, 0, 0, 0);
+
+ const debtMap = new Map(state.debts.map(d => [d.id, d]));
+
+ body.innerHTML = rows.map(r => {
+ const paid = r.status === "Sudah Bayar";
+ const isSaving = state.payingScheduleRows.includes(r.rowNumber);
+ const dueDt = parseCleanDate(r.dueDate);
+ const isOverdue = !paid && dueDt && dueDt.getTime() < today.getTime();
+ const parentDebt = debtMap.get(r.idHutang) || {};
+ const namaHutang = r.namaHutang || parentDebt.nama || "Hutang Berjadual";
+ const kategori = parentDebt.kategori || "BNPL";
+ const bakiKeseluruhan = parentDebt.bakiKeseluruhan != null ? fmtRM(parentDebt.bakiKeseluruhan) : "-";
+ const bakiBulan = parentDebt.bakiBulan != null ? `${parentDebt.bakiBulan} bln` : "-";
+ const tarikhTamat = parentDebt.tarikhTamat ? formatTarikhCantik(parentDebt.tarikhTamat) : "-";
+
+ let actionHtml = "";
+ if (paid) {
+ actionHtml = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Selesai</span>`;
+ } else if (isSaving) {
+ actionHtml = `<button disabled class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-amber-500 text-white cursor-wait">Menyimpan...</button>`;
+ } else {
+ actionHtml = `<button type="button" onclick="markSchedulePaid(${r.rowNumber}, '${String(r.bulanBil || '').replace(/'/g, '')}')" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition">Bayar</button>`;
+ }
+
+ return `
+ <div class="p-3.5 rounded-2xl border ${paid ? 'bg-emerald-50/60 border-emerald-200' : isOverdue ? 'bg-rose-50 border-rose-300' : 'bg-white border-slate-200'} space-y-2.5">
+ <div class="flex items-start justify-between gap-3">
+ <div>
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${r.idHutang || 'HUT'}</span>
+ <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${kategori}</span>
+ <span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">Bil: ${r.bulanBil}</span>
+ ${isOverdue ? `<span class="text-[10px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">TERTUNGGAK</span>` : ''}
+ </div>
+ <h4 class="text-sm font-extrabold text-slate-900 mt-1">${namaHutang}</h4>
+ <div class="text-xs font-semibold ${isOverdue ? 'text-rose-700' : 'text-slate-600'} mt-0.5">&#128197; Due: ${formatTarikhCantik(r.dueDate)}</div>
+ </div>
+ <div class="text-right shrink-0 space-y-1.5">
+ <p class="text-sm font-extrabold text-slate-900">${fmtRM(r.jumlahBayaran)}</p>
+ ${actionHtml}
+ </div>
+ </div>
+
+ <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80 grid grid-cols-3 gap-2 text-[11px]">
+ <div>
+ <span class="text-slate-400 block">Baki Keseluruhan</span>
+ <strong class="text-slate-800">${bakiKeseluruhan}</strong>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Baki Tempoh</span>
+ <strong class="text-slate-800">${bakiBulan}</strong>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Tarikh Tamat</span>
+ <strong class="text-slate-800">${tarikhTamat}</strong>
+ </div>
+ </div>
+ </div>
+ `;
+ }).join("");
+ }
+
+ function closeJadualModal() {
+ document.getElementById("jadualModal").classList.add("hidden");
+ document.getElementById("jadualModal").classList.remove("flex");
+ hideJadualAlert();
+ }
+
+ async function markSchedulePaid(rowNumber, bulanLabel = "") {
+ if (state.payingScheduleRows.includes(rowNumber)) return;
+ state.payingScheduleRows = [...state.payingScheduleRows, rowNumber];
+ renderJadualList();
+ showJadualAlert(`Merekod bayaran bil ${bulanLabel || ''} ke Google Sheet...`, "info");
+
+ try {
+ const res = await fetch(API_URL, {
+ method: "POST",
+ body: JSON.stringify({ action: "bayar_jadual", rowNumber })
+ });
+ const data = await res.json();
+ if (data.status !== "success") throw new Error(data.message);
+
+ state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
+ await loadData(false);
+ showJadualAlert(`Berjaya! Bil ${bulanLabel || ''} telah ditanda Sudah Bayar.`, "success");
+ } catch (err) {
+ state.payingScheduleRows = state.payingScheduleRows.filter(n => n !== rowNumber);
+ renderJadualList();
+ showJadualAlert("Gagal kemas kini jadual: " + err.message, "error");
+ }
+ }
+
+ function openAddModal() {
+ document.getElementById("addModal").classList.remove("hidden");
+ document.getElementById("addModal").classList.add("flex");
+ }
+
+ function closeAddModal() {
+ document.getElementById("addModal").classList.add("hidden");
+ document.getElementById("addModal").classList.remove("flex");
+ }
+
+ async function submitNewDebt(e) {
+ e.preventDefault();
+ const fd = new FormData(e.target);
+ const payload = {
+ action: "tambah_hutang",
+ nama: fd.get("nama"),
+ kategori: fd.get("kategori"),
+ ansuranBulanan: Number(fd.get("ansuranBulanan")),
+ jumlahBulan: Number(fd.get("jumlahBulan")),
+ bulanSudahBayar: Number(fd.get("bulanSudahBayar") || 0),
+ tarikhMula: fd.get("tarikhMula"),
+ tarikhAkhirBulanan: fd.get("tarikhAkhirBulanan")
+ };
+
+ try {
+ const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+ const data = await res.json();
+ if (data.status !== "success") throw new Error(data.message);
+ e.target.reset();
+ closeAddModal();
+ showAlert(data.message, "success");
+ await 
+    // ==================== LOGIK KUTIPAN RAKAN ====================
+    function populateKutipanFilters() {
+      const friendSel = document.getElementById("kutipanFriendFilter");
+      const cycleSel = document.getElementById("kutipanCycleFilter");
+      if (!friendSel || !cycleSel) return;
+
+      const curFriend = friendSel.value;
+      const curCycle = cycleSel.value;
+
+      const friends = [...new Set(state.kutipanRakan.map(k => k.namaRakan).filter(Boolean))].sort();
+      const cycles = [...new Set(state.kutipanRakan.map(k => k.bulanKitaran).filter(Boolean))];
+
+      friendSel.innerHTML = `<option value="ALL">Semua Rakan</option>` +
+        friends.map(f => `<option value="${f}">${f}</option>`).join("");
+      if (friends.includes(curFriend)) friendSel.value = curFriend;
+
+      cycleSel.innerHTML = `<option value="ALL">Semua Kitaran</option>` +
+        cycles.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (cycles.includes(curCycle)) cycleSel.value = curCycle;
+    }
+
+    function setKutipanFilter(mode) {
+      state.kutipanFilter = mode;
+      document.querySelectorAll(".kfilter-btn").forEach(btn => {
+        btn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
+      });
+      const activeBtn = document.getElementById("kfilter-" + mode);
+      if (activeBtn) {
+        activeBtn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+      }
+      renderKutipanView();
+    }
+
+    function renderKutipanView() {
+      const listEl = document.getElementById("kutipanList");
+      if (!listEl) return;
+
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const cycleVal = document.getElementById("kutipanCycleFilter")?.value || "ALL";
+
+      const allItems = state.kutipanRakan || [];
+      const unpaidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() !== "sudah bayar");
+      const paidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar");
+
+      const sumUnpaid = unpaidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumPaid = paidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumCarry = unpaidItems.reduce((s, x) => s + (Number(x.bakiLepas) || 0), 0);
+
+      document.getElementById("kpiPerluKutipan").textContent = fmtRM(sumUnpaid);
+      document.getElementById("kpiBilBelumKutipan").textContent = `${unpaidItems.length} item`;
+      document.getElementById("kpiSudahKutipan").textContent = fmtRM(sumPaid);
+      document.getElementById("kpiBilSudahKutipan").textContent = `${paidItems.length} item`;
+      document.getElementById("kpiBakiLepasKutipan").textContent = fmtRM(sumCarry);
+
+      const filtered = allItems.filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (state.kutipanFilter === "BELUM" && isPaid) return false;
+        if (state.kutipanFilter === "SUDAH" && !isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        if (cycleVal !== "ALL" && k.bulanKitaran !== cycleVal) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod kutipan rakan dalam paparan ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        const bakiLepasNum = Number(k.bakiLepas) || 0;
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${isPaid ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${k.namaRakan || 'Rakan'}</span>
+                  <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${k.bulanKitaran || '-'}</span>
+                  ${k.jenisBayaran ? `<span class="text-[10px] font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">${k.jenisBayaran}</span>` : ''}
+                  ${k.ansuranInfo ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">[${k.ansuranInfo}]</span>` : ''}
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${k.perkaraItem || '-'}</h4>
+                ${k.catatan ? `<p class="text-[11px] text-slate-500 mt-0.5">Catatan: ${k.catatan}</p>` : ''}
+                ${bakiLepasNum > 0 ? `<p class="text-[11px] font-bold text-rose-700 mt-0.5">Baki Tertunggak Lepas: ${fmtRM(bakiLepasNum)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0 space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900">${fmtRM(k.jumlahBulanIni)}</p>
+                ${isPaid
+                  ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Sudah Bayar</span>`
+                  : `<button type="button" onclick="markKutipanPaid(${k.rowNumber})" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Tanda Bayar</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.remove("hidden");
+      document.getElementById("addKutipanModal").classList.add("flex");
+    }
+
+    function closeAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.add("hidden");
+      document.getElementById("addKutipanModal").classList.remove("flex");
+    }
+
+    async function submitNewKutipan(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        action: "tambah_kutipan",
+        bulanKitaran: fd.get("bulanKitaran"),
+        namaRakan: fd.get("namaRakan"),
+        perkaraItem: fd.get("perkaraItem"),
+        jenisBayaran: fd.get("jenisBayaran"),
+        jumlahBulanIni: Number(fd.get("jumlahBulanIni") || 0),
+        ansuranInfo: fd.get("ansuranInfo") || "",
+        bakiLepas: Number(fd.get("bakiLepas") || 0),
+        catatan: fd.get("catatan") || ""
+      };
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        e.target.reset();
+        closeAddKutipanModal();
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal simpan kutipan: " + err.message, "error");
+      }
+    }
+
+    async function markKutipanPaid(rowNumber) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "bayar_kutipan", rowNumber })
+        });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal kemas kini kutipan: " + err.message, "error");
+      }
+    }
+
+    function copyKutipanSummary() {
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const rows = (state.kutipanRakan || []).filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        return true;
+      });
+      if (!rows.length) {
+        showAlert("Tiada item belum bayar untuk disalin.", "info");
+        return;
+      }
+      const total = rows.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0) + (Number(x.bakiLepas) || 0), 0);
+      const lines = ["Ringkasan Kutipan (Belum Bayar):"];
+      rows.forEach((r, i) => {
+        lines.push(`${i + 1}. ${r.namaRakan} - ${r.perkaraItem}: ${fmtRM((Number(r.jumlahBulanIni) || 0) + (Number(r.bakiLepas) || 0))}`);
+      });
+      lines.push(`Jumlah: ${fmtRM(total)}`);
+      navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+        showAlert("Ringkasan kutipan berjaya disalin ke clipboard.", "success");
+      }).catch(() => {
+        showAlert("Tidak dapat menyalin secara automatik pada peranti ini.", "info");
+      });
+    }
+
+    loadData();
+ } catch (err) {
+ showAlert("Gagal tambah hutang: " + err.message, "error");
+ }
+ }
+
+ async function confirmResetMonth() {
+ if (!confirm("Reset semua status komitmen aktif kepada 'Belum Bayar' untuk kitaran bulan baharu?")) return;
+ try {
+ const res = await fetch(API_URL, {
+ method: "POST",
+ body: JSON.stringify({ action: "reset_bulanan" })
+ });
+ const data = await res.json();
+ if (data.status !== "success") throw new Error(data.message);
+ state.paidHistory = {};
+ savePaidHistory();
+ showAlert(data.message, "success");
+ await 
+    // ==================== LOGIK KUTIPAN RAKAN ====================
+    function populateKutipanFilters() {
+      const friendSel = document.getElementById("kutipanFriendFilter");
+      const cycleSel = document.getElementById("kutipanCycleFilter");
+      if (!friendSel || !cycleSel) return;
+
+      const curFriend = friendSel.value;
+      const curCycle = cycleSel.value;
+
+      const friends = [...new Set(state.kutipanRakan.map(k => k.namaRakan).filter(Boolean))].sort();
+      const cycles = [...new Set(state.kutipanRakan.map(k => k.bulanKitaran).filter(Boolean))];
+
+      friendSel.innerHTML = `<option value="ALL">Semua Rakan</option>` +
+        friends.map(f => `<option value="${f}">${f}</option>`).join("");
+      if (friends.includes(curFriend)) friendSel.value = curFriend;
+
+      cycleSel.innerHTML = `<option value="ALL">Semua Kitaran</option>` +
+        cycles.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (cycles.includes(curCycle)) cycleSel.value = curCycle;
+    }
+
+    function setKutipanFilter(mode) {
+      state.kutipanFilter = mode;
+      document.querySelectorAll(".kfilter-btn").forEach(btn => {
+        btn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
+      });
+      const activeBtn = document.getElementById("kfilter-" + mode);
+      if (activeBtn) {
+        activeBtn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+      }
+      renderKutipanView();
+    }
+
+    function renderKutipanView() {
+      const listEl = document.getElementById("kutipanList");
+      if (!listEl) return;
+
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const cycleVal = document.getElementById("kutipanCycleFilter")?.value || "ALL";
+
+      const allItems = state.kutipanRakan || [];
+      const unpaidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() !== "sudah bayar");
+      const paidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar");
+
+      const sumUnpaid = unpaidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumPaid = paidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumCarry = unpaidItems.reduce((s, x) => s + (Number(x.bakiLepas) || 0), 0);
+
+      document.getElementById("kpiPerluKutipan").textContent = fmtRM(sumUnpaid);
+      document.getElementById("kpiBilBelumKutipan").textContent = `${unpaidItems.length} item`;
+      document.getElementById("kpiSudahKutipan").textContent = fmtRM(sumPaid);
+      document.getElementById("kpiBilSudahKutipan").textContent = `${paidItems.length} item`;
+      document.getElementById("kpiBakiLepasKutipan").textContent = fmtRM(sumCarry);
+
+      const filtered = allItems.filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (state.kutipanFilter === "BELUM" && isPaid) return false;
+        if (state.kutipanFilter === "SUDAH" && !isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        if (cycleVal !== "ALL" && k.bulanKitaran !== cycleVal) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod kutipan rakan dalam paparan ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        const bakiLepasNum = Number(k.bakiLepas) || 0;
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${isPaid ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${k.namaRakan || 'Rakan'}</span>
+                  <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${k.bulanKitaran || '-'}</span>
+                  ${k.jenisBayaran ? `<span class="text-[10px] font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">${k.jenisBayaran}</span>` : ''}
+                  ${k.ansuranInfo ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">[${k.ansuranInfo}]</span>` : ''}
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${k.perkaraItem || '-'}</h4>
+                ${k.catatan ? `<p class="text-[11px] text-slate-500 mt-0.5">Catatan: ${k.catatan}</p>` : ''}
+                ${bakiLepasNum > 0 ? `<p class="text-[11px] font-bold text-rose-700 mt-0.5">Baki Tertunggak Lepas: ${fmtRM(bakiLepasNum)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0 space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900">${fmtRM(k.jumlahBulanIni)}</p>
+                ${isPaid
+                  ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Sudah Bayar</span>`
+                  : `<button type="button" onclick="markKutipanPaid(${k.rowNumber})" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Tanda Bayar</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.remove("hidden");
+      document.getElementById("addKutipanModal").classList.add("flex");
+    }
+
+    function closeAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.add("hidden");
+      document.getElementById("addKutipanModal").classList.remove("flex");
+    }
+
+    async function submitNewKutipan(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        action: "tambah_kutipan",
+        bulanKitaran: fd.get("bulanKitaran"),
+        namaRakan: fd.get("namaRakan"),
+        perkaraItem: fd.get("perkaraItem"),
+        jenisBayaran: fd.get("jenisBayaran"),
+        jumlahBulanIni: Number(fd.get("jumlahBulanIni") || 0),
+        ansuranInfo: fd.get("ansuranInfo") || "",
+        bakiLepas: Number(fd.get("bakiLepas") || 0),
+        catatan: fd.get("catatan") || ""
+      };
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        e.target.reset();
+        closeAddKutipanModal();
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal simpan kutipan: " + err.message, "error");
+      }
+    }
+
+    async function markKutipanPaid(rowNumber) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "bayar_kutipan", rowNumber })
+        });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal kemas kini kutipan: " + err.message, "error");
+      }
+    }
+
+    function copyKutipanSummary() {
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const rows = (state.kutipanRakan || []).filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        return true;
+      });
+      if (!rows.length) {
+        showAlert("Tiada item belum bayar untuk disalin.", "info");
+        return;
+      }
+      const total = rows.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0) + (Number(x.bakiLepas) || 0), 0);
+      const lines = ["Ringkasan Kutipan (Belum Bayar):"];
+      rows.forEach((r, i) => {
+        lines.push(`${i + 1}. ${r.namaRakan} - ${r.perkaraItem}: ${fmtRM((Number(r.jumlahBulanIni) || 0) + (Number(r.bakiLepas) || 0))}`);
+      });
+      lines.push(`Jumlah: ${fmtRM(total)}`);
+      navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+        showAlert("Ringkasan kutipan berjaya disalin ke clipboard.", "success");
+      }).catch(() => {
+        showAlert("Tidak dapat menyalin secara automatik pada peranti ini.", "info");
+      });
+    }
+
+    loadData();
+ } catch (err) {
+ showAlert("Gagal reset bulan baharu: " + err.message, "error");
+ }
+ }
+
+ 
+    // ==================== LOGIK KUTIPAN RAKAN ====================
+    function populateKutipanFilters() {
+      const friendSel = document.getElementById("kutipanFriendFilter");
+      const cycleSel = document.getElementById("kutipanCycleFilter");
+      if (!friendSel || !cycleSel) return;
+
+      const curFriend = friendSel.value;
+      const curCycle = cycleSel.value;
+
+      const friends = [...new Set(state.kutipanRakan.map(k => k.namaRakan).filter(Boolean))].sort();
+      const cycles = [...new Set(state.kutipanRakan.map(k => k.bulanKitaran).filter(Boolean))];
+
+      friendSel.innerHTML = `<option value="ALL">Semua Rakan</option>` +
+        friends.map(f => `<option value="${f}">${f}</option>`).join("");
+      if (friends.includes(curFriend)) friendSel.value = curFriend;
+
+      cycleSel.innerHTML = `<option value="ALL">Semua Kitaran</option>` +
+        cycles.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (cycles.includes(curCycle)) cycleSel.value = curCycle;
+    }
+
+    function setKutipanFilter(mode) {
+      state.kutipanFilter = mode;
+      document.querySelectorAll(".kfilter-btn").forEach(btn => {
+        btn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap";
+      });
+      const activeBtn = document.getElementById("kfilter-" + mode);
+      if (activeBtn) {
+        activeBtn.className = "kfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap";
+      }
+      renderKutipanView();
+    }
+
+    function renderKutipanView() {
+      const listEl = document.getElementById("kutipanList");
+      if (!listEl) return;
+
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const cycleVal = document.getElementById("kutipanCycleFilter")?.value || "ALL";
+
+      const allItems = state.kutipanRakan || [];
+      const unpaidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() !== "sudah bayar");
+      const paidItems = allItems.filter(k => String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar");
+
+      const sumUnpaid = unpaidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumPaid = paidItems.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0), 0);
+      const sumCarry = unpaidItems.reduce((s, x) => s + (Number(x.bakiLepas) || 0), 0);
+
+      document.getElementById("kpiPerluKutipan").textContent = fmtRM(sumUnpaid);
+      document.getElementById("kpiBilBelumKutipan").textContent = `${unpaidItems.length} item`;
+      document.getElementById("kpiSudahKutipan").textContent = fmtRM(sumPaid);
+      document.getElementById("kpiBilSudahKutipan").textContent = `${paidItems.length} item`;
+      document.getElementById("kpiBakiLepasKutipan").textContent = fmtRM(sumCarry);
+
+      const filtered = allItems.filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (state.kutipanFilter === "BELUM" && isPaid) return false;
+        if (state.kutipanFilter === "SUDAH" && !isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        if (cycleVal !== "ALL" && k.bulanKitaran !== cycleVal) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 card-shadow">Tiada rekod kutipan rakan dalam paparan ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        const bakiLepasNum = Number(k.bakiLepas) || 0;
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${isPaid ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${k.namaRakan || 'Rakan'}</span>
+                  <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${k.bulanKitaran || '-'}</span>
+                  ${k.jenisBayaran ? `<span class="text-[10px] font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">${k.jenisBayaran}</span>` : ''}
+                  ${k.ansuranInfo ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">[${k.ansuranInfo}]</span>` : ''}
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${k.perkaraItem || '-'}</h4>
+                ${k.catatan ? `<p class="text-[11px] text-slate-500 mt-0.5">Catatan: ${k.catatan}</p>` : ''}
+                ${bakiLepasNum > 0 ? `<p class="text-[11px] font-bold text-rose-700 mt-0.5">Baki Tertunggak Lepas: ${fmtRM(bakiLepasNum)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0 space-y-1.5">
+                <p class="text-sm font-extrabold text-slate-900">${fmtRM(k.jumlahBulanIni)}</p>
+                ${isPaid
+                  ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">&#10003; Sudah Bayar</span>`
+                  : `<button type="button" onclick="markKutipanPaid(${k.rowNumber})" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Tanda Bayar</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.remove("hidden");
+      document.getElementById("addKutipanModal").classList.add("flex");
+    }
+
+    function closeAddKutipanModal() {
+      document.getElementById("addKutipanModal").classList.add("hidden");
+      document.getElementById("addKutipanModal").classList.remove("flex");
+    }
+
+    async function submitNewKutipan(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        action: "tambah_kutipan",
+        bulanKitaran: fd.get("bulanKitaran"),
+        namaRakan: fd.get("namaRakan"),
+        perkaraItem: fd.get("perkaraItem"),
+        jenisBayaran: fd.get("jenisBayaran"),
+        jumlahBulanIni: Number(fd.get("jumlahBulanIni") || 0),
+        ansuranInfo: fd.get("ansuranInfo") || "",
+        bakiLepas: Number(fd.get("bakiLepas") || 0),
+        catatan: fd.get("catatan") || ""
+      };
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        e.target.reset();
+        closeAddKutipanModal();
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal simpan kutipan: " + err.message, "error");
+      }
+    }
+
+    async function markKutipanPaid(rowNumber) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "bayar_kutipan", rowNumber })
+        });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error(data.message);
+        showAlert(data.message, "success");
+        await loadData();
+      } catch (err) {
+        showAlert("Gagal kemas kini kutipan: " + err.message, "error");
+      }
+    }
+
+    function copyKutipanSummary() {
+      const friendVal = document.getElementById("kutipanFriendFilter")?.value || "ALL";
+      const rows = (state.kutipanRakan || []).filter(k => {
+        const isPaid = String(k.statusBayaran || "").trim().toLowerCase() === "sudah bayar";
+        if (isPaid) return false;
+        if (friendVal !== "ALL" && k.namaRakan !== friendVal) return false;
+        return true;
+      });
+      if (!rows.length) {
+        showAlert("Tiada item belum bayar untuk disalin.", "info");
+        return;
+      }
+      const total = rows.reduce((s, x) => s + (Number(x.jumlahBulanIni) || 0) + (Number(x.bakiLepas) || 0), 0);
+      const lines = ["Ringkasan Kutipan (Belum Bayar):"];
+      rows.forEach((r, i) => {
+        lines.push(`${i + 1}. ${r.namaRakan} - ${r.perkaraItem}: ${fmtRM((Number(r.jumlahBulanIni) || 0) + (Number(r.bakiLepas) || 0))}`);
+      });
+      lines.push(`Jumlah: ${fmtRM(total)}`);
+      navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+        showAlert("Ringkasan kutipan berjaya disalin ke clipboard.", "success");
+      }).catch(() => {
+        showAlert("Tidak dapat menyalin secara automatik pada peranti ini.", "info");
+      });
+    }
+
+    loadData();
+ </script>
 </body>
 </html>
