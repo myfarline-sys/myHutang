@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>myHutang V1.17 &mdash; Pengurusan &amp; Strategi Hutang</title>
+  <title>myHutang V1.18 &mdash; Pengurusan &amp; Strategi Hutang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -20,7 +20,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
-    const APP_VERSION = "V1.17";
+    const APP_VERSION = "V1.18";
   </script>
 
   <!-- Top Header -->
@@ -30,7 +30,7 @@
         <div class="flex items-center gap-2">
           <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
           <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-            V1.17
+            V1.18
           </span>
         </div>
         <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
@@ -739,7 +739,6 @@
     function getThursdayToWednesdayBuckets() {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      // getDay(): 0=Ahad, 1=Isnin, 2=Selasa, 3=Rabu, 4=Khamis, 5=Jumaat, 6=Sabtu
       const dayOfWeek = today.getDay();
       const diffToThursday = (dayOfWeek - 4 + 7) % 7;
       const currentThursday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - diffToThursday);
@@ -847,10 +846,10 @@
           : "Tiada komitmen jatuh tempo minggu ini";
 
         return `
-          <button type="button" onclick="selectWeekBucket(${b.weekIndex})" class="w-full text-left rounded-xl p-2.5 border transition ${isSelected ? 'bg-indigo-50 border-indigo-500 ring-1 ring-indigo-300' : b.weekIndex === 0 ? 'bg-amber-50/60 border-amber-200 hover:bg-amber-50' : 'bg-slate-50/80 border-slate-200/90 hover:bg-slate-100/80'}">
+          <button type="button" onclick="selectWeekBucket(${b.weekIndex})" class="w-full text-left rounded-xl p-2.5 border transition ${isSelected ? 'bg-indigo-50 border-indigo-500 ring-1 ring-indigo-300' : b.weekIndex === 0 ? 'bg-purple-50/70 border-purple-200 hover:bg-purple-50' : 'bg-slate-50/80 border-slate-200/90 hover:bg-slate-100/80'}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[11px] font-extrabold ${b.weekIndex === 0 ? 'text-amber-900 bg-amber-200/80' : 'text-indigo-800 bg-indigo-100/80'} px-2 py-0.5 rounded-md">${b.label}</span>
+                <span class="text-[11px] font-extrabold ${b.weekIndex === 0 ? 'text-purple-900 bg-purple-200/80' : 'text-indigo-800 bg-indigo-100/80'} px-2 py-0.5 rounded-md">${b.label}</span>
                 <span class="text-xs font-bold text-slate-800">${b.rangeText}</span>
               </div>
               <div class="text-right shrink-0">
@@ -1121,8 +1120,8 @@
         labelHeader = "Bayaran Bulan Ini &bull; Peringatan";
         statusText = "ESOK (1 hari lagi)";
       } else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) {
-        boxStyle = "bg-amber-50 border-amber-300 text-amber-950";
-        badgeStyle = "bg-amber-600 text-white";
+        boxStyle = "bg-purple-50/90 border-purple-200 text-purple-950";
+        badgeStyle = "bg-purple-600 text-white";
         labelHeader = "Sedia Awal (1hb&ndash;10hb Bulan Depan)";
         statusText = `${diffDays} hari lagi`;
       } else if (flags.isBeyondCurrentMonth) {
@@ -1161,7 +1160,6 @@
         const statusNextMonth = isNextMonthStatus(d.statusBulanIni);
         const flags = getDateWindowFlags(d.tarikhAkhirBulanan);
 
-        // Jika pengguna menekan salah satu minggu Khamis-Rabu pada panel Bajet Mingguan
         if (state.selectedWeekIndex !== null) {
           if (paidNow) return false;
           const dueDt = parseCleanDate(d.tarikhAkhirBulanan);
@@ -1215,7 +1213,7 @@
         let cardBorder = "border-slate-200";
         if (paidNow) cardBorder = "border-emerald-200";
         else if (flags.isOverdue) cardBorder = "border-rose-400 ring-1 ring-rose-200";
-        else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) cardBorder = "border-amber-300";
+        else if (flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth) cardBorder = "border-purple-300";
         else if (flags.isBeyondCurrentMonth) cardBorder = "border-sky-200";
 
         return `
@@ -1228,7 +1226,7 @@
                   ${paidNow ? `<span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">&#10003; Selesai Bulan Ini</span>` : ''}
                   ${!paidNow && flags.isOverdue ? `<span class="text-[10px] font-extrabold text-white bg-rose-600 px-2 py-0.5 rounded-md">TERTUNGGAK</span>` : ''}
                   ${!paidNow && !flags.isOverdue && flags.isInCurrentMonth ? `<span class="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">Bulan Ini</span>` : ''}
-                  ${!paidNow && flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">Awal Bulan Depan (1&ndash;10hb)</span>` : ''}
+                  ${!paidNow && flags.isBeyondCurrentMonth && flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-extrabold text-purple-900 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-md">Awal Bulan Depan (1&ndash;10hb)</span>` : ''}
                   ${!paidNow && flags.isBeyondCurrentMonth && !flags.isUpTo10thNextMonth ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">Bulan Depan</span>` : ''}
                   ${hasSchedule ? `<span class="text-[10px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">Berjadual</span>` : ''}
                 </div>
