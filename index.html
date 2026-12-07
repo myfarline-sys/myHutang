@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
- <title>myHutang V1.15 &mdash; Pengurusan &amp; Strategi Hutang</title>
+ <title>myHutang V1.16 &mdash; Pengurusan &amp; Strategi Hutang</title>
  <script src="https://cdn.tailwindcss.com"></script>
  <style>
  body {
@@ -20,7 +20,7 @@
 
  <script>
  const API_URL = "https://script.google.com/macros/s/AKfycbwOco0o3CsTR5sNyBUsHMcL83y9yfdJBqp0tND5jAkb5tpFhqbF3h6To_KNJmc3329NDw/exec";
- const APP_VERSION = "V1.15";
+ const APP_VERSION = "V1.16";
  </script>
 
  <!-- Top Header -->
@@ -30,7 +30,7 @@
  <div class="flex items-center gap-2">
  <h1 class="text-lg font-bold tracking-tight">myHutang</h1>
  <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
- V1.15
+ V1.16
  </span>
  </div>
  <p id="lastSyncText" class="text-xs text-slate-400">Menyambung ke Google Sheet...</p>
@@ -619,16 +619,16 @@
         "dec": "Dis", "december": "Dis", "dis": "Dis", "disember": "Dis"
       };
 
-      const yrMatch = str.match(/(20\d{2})/);
+      const yrMatch = str.match(/\b(20\d{2})\b/);
       const yearStr = yrMatch ? yrMatch[1] : "2026";
 
-      // Jika formatnya seperti "Dec 2026", "Dis 2026", atau "December 2026"
-      const wordMatch = str.toLowerCase().match(/([a-z]+)/);
-      if (wordMatch && monthMap[wordMatch[1]]) {
-        return `${monthMap[wordMatch[1]]} ${yearStr}`;
+      const tokens = str.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/);
+      for (const tok of tokens) {
+        if (monthMap[tok]) {
+          return `${monthMap[tok]} ${yearStr}`;
+        }
       }
 
-      // Jika format ISO YYYY-MM-DD (elak anjakan zon waktu UTC ke hari/bulan berbeza)
       const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (isoMatch) {
         const mIdx = Math.max(0, Math.min(11, Number(isoMatch[2]) - 1));
