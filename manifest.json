@@ -1,9 +1,10 @@
 {
+  "id": "./",
   "name": "myHutang",
   "short_name": "myHutang",
   "description": "Rekod dan semakan hutang serta kiraan baki",
   "start_url": "./",
-  "scope": "/./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#7e22ce",
@@ -19,7 +20,13 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
