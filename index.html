@@ -1424,7 +1424,7 @@
  return `${escapeHtml(it.nama)} (${hari})`;
  })
  .join(" &bull; ")
- : "Tiada komitmen jatuh tempo minggu ini";
+ : "Tiada komitmen jatuh tempoh minggu ini";
 
  return `
  <button type="button" data-action="select-week" data-week-index="${b.weekIndex}" class="w-full text-left rounded-xl p-3 border transition ${isSelected ? 'bg-indigo-500/35 border-indigo-300 ring-1 ring-indigo-300' : b.weekIndex === 0 ? 'bg-sky-500/15 border-sky-400/50 hover:bg-sky-500/25' : 'bg-[#192442] border-[#3b4f82] hover:bg-[#23325b]'}">
@@ -2230,7 +2230,7 @@
  } else if (diffDays === 0) {
  boxStyle = "bg-[#331624] border-rose-400/75 text-rose-50";
  badgeStyle = "bg-rose-500 text-white";
- labelHeader = "Bayaran Bulan Ini &bull; Jatuh Tempo";
+ labelHeader = "Bayaran Bulan Ini &bull; Jatuh Tempoh";
  statusText = "HARI INI!";
  } else if (diffDays === 1) {
  boxStyle = "bg-[#331624] border-rose-400/75 text-rose-50";
@@ -4385,7 +4385,7 @@
  async function confirmResetMonth() {
  const ok = await showConfirmDialog({
  title: "Reset Kitaran Bulan Baharu?",
- message: "Reset semua status komitmen aktif (yang jatuh tempo bulan semasa) kepada 'Belum Bayar' & jana kutipan rakan bulan baharu?",
+ message: "Reset semua status komitmen aktif (yang jatuh tempoh bulan semasa) kepada 'Belum Bayar' & jana kutipan rakan bulan baharu?",
  confirmText: "Ya, Reset Bulan",
  variant: "warning"
  });
