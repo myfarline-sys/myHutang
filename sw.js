@@ -1,5 +1,5 @@
 /* myHutang PWA Service Worker — Stale-While-Revalidate untuk aset statik */
-const CACHE_VERSION = "myhutang-static-v240-1";
+const CACHE_VERSION = "myhutang-static-v250-1";
 const PRECACHE_URLS = [
  "./",
  "./index.html",
